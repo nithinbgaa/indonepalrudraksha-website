@@ -4,7 +4,9 @@
 
 export const site = {
   name: "IndoNepal Rudraksha",
-  url: "https://indonepalrudrakshaorganisation.in",
+  // Main address since 2026-11-29: the organisation's original domain (registered 2005). The .in domain redirects here;
+  // email stays on info@indonepalrudrakshaorganisation.in.
+  url: "https://indonepalrudraksha.com",
   description:
     "Genuine Nepali Rudraksha, 1 to 16 Mukhi, rare beads, malas and bracelets, checked bead by bead. Horoscope consultations with Dr. Panduranga Rao Garu.",
 
