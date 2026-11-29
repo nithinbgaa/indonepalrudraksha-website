@@ -57,7 +57,7 @@ export const site = {
   assurances: {
     origin: "every bead sourced from Nepal",
     checked: "every bead checked by hand before it is sent",
-    delivery: "shipped across India, and abroad on request",
+    delivery: "free delivery across India, and abroad on request",
   },
 
   maxQtyPerItem: 10,

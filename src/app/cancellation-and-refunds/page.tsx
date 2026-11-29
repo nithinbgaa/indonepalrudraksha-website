@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function Refunds() {
   return (
-    <TextPage eyebrow="Help" title="Cancellation and refunds" updated="23 November 2026">
+    <TextPage eyebrow="Help" title="Cancellation and refunds" updated="29 November 2026">
       <h2>Orders</h2>
       <ul>
         <li>
@@ -37,7 +37,12 @@ export default function Refunds() {
         <li>If we need to cancel, you can choose a new time or a full refund.</li>
       </ul>
       <h2>How refunds are paid</h2>
-      <p>Approved refunds are paid to the UPI ID or bank account you paid from, within 5–7 working days of approval.</p>
+      <p>
+        Approved refunds go back the way you paid, within 5–7 working days of approval. Payments made at checkout are
+        refunded through Razorpay to the same card, UPI ID or bank account (your bank may take a few more days to show
+        it). Payments made by UPI or bank transfer are refunded to the UPI ID or bank account you paid from. For an EMI
+        payment, your bank adjusts the EMI plan on its own terms.
+      </p>
       <p>
         To ask for a cancellation or refund: call or WhatsApp {site.phoneDisplay} or email{" "}
         <a href={`mailto:${site.email}`}>{site.email}</a> with your order number or payment reference.

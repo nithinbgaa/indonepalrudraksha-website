@@ -14,7 +14,7 @@ const adsOn = ads.googleAdsId !== "";
 export default function Privacy() {
   const { legal, grievanceOfficer: go } = site;
   return (
-    <TextPage eyebrow="Legal" title="Privacy policy" updated="27 November 2026">
+    <TextPage eyebrow="Legal" title="Privacy policy" updated="29 November 2026">
       <p>
         This policy explains what personal data {site.name} collects through {site.url.replace("https://", "")}, on
         WhatsApp and by email, why we collect it, who we share it with, and your rights under India&apos;s Digital
@@ -32,17 +32,24 @@ export default function Privacy() {
       <h2>What we collect</h2>
       <ul>
         <li>
-          <strong>Orders and price enquiries:</strong> your name, phone number, delivery address and, if you ask for a
-          GST invoice, your GSTIN. You share these with us on WhatsApp.
+          <strong>Orders and price enquiries:</strong> your name, phone number, email (optional), delivery address and,
+          if you ask for a GST invoice, your GSTIN. You enter these at checkout or share them with us on WhatsApp.
+          Checkout orders, with what you bought and the payment status, are stored in our order records on
+          Cloudflare.
         </li>
         <li>
           <strong>Consultations:</strong> your name, phone number, email, and your date, time and place of birth. You
           send these to us on WhatsApp.
         </li>
         <li>
-          <strong>Payments:</strong> you pay by UPI or bank transfer to our business account. We see your name, UPI ID
-          or account name, the amount and the transaction reference, as your bank shows them. We never ask for your card
-          number, PIN or OTP.
+          <strong>Payments:</strong> at checkout you pay through Razorpay (Razorpay Software Private Limited), which
+          collects your card, UPI or bank details directly; we receive only the payment reference, amount, method and
+          status. Razorpay&apos;s use of your data is governed by its{" "}
+          <a href="https://razorpay.com/privacy/" {...ext}>
+            privacy policy
+          </a>
+          . If you pay by UPI or bank transfer instead, we see your name, UPI ID or account name, the amount and the
+          transaction reference, as your bank shows them. We never ask for your card number, PIN or OTP.
         </li>
         <li>
           <strong>This website:</strong> your cart and your cookie choice are kept only in your own browser (local
@@ -122,7 +129,7 @@ export default function Privacy() {
 
       <h2>Who we share it with</h2>
       <p>
-        Our bank (payments), our courier partners (name, address and phone, for delivery), Meta&apos;s WhatsApp
+        Razorpay and our bank (payments), our courier partners (name, address and phone, for delivery), Meta&apos;s WhatsApp
         (messaging), Google Workspace (email), Google Ads (only if you accept cookies), Cloudflare (website hosting),
         and authorities where the law requires. Some of these companies may process data outside India. We do not sell
         your data.
@@ -167,8 +174,8 @@ export default function Privacy() {
 
       <h2>Keeping your data safe</h2>
       <p>
-        The website is served only over an encrypted connection (HTTPS). Payments go directly to our business bank
-        account. Only the people who handle your order or consultation can see your details.
+        The website is served only over an encrypted connection (HTTPS). Card and bank details are handled by
+        Razorpay, which is PCI DSS compliant, and never reach us. Only the people who handle your order or consultation can see your details.
       </p>
 
       <h2>Grievance officer</h2>

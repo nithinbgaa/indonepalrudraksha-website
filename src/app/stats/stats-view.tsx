@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { visits } from "@/data/visit";
+import { sizeLabel, type BeadSize } from "@/data/beads";
+import { inr } from "@/lib/format";
 
 type Row = Record<string, string | number>;
-type Data = { since: string; byDay: Row[]; byCity: Row[]; byPage: Row[]; recent: Row[] };
+type Data = { since: string; byDay: Row[]; byCity: Row[]; byPage: Row[]; recent: Row[]; orders?: Row[] };
 
 const KEY_STORE = "inr-stats-key";
 const BUTTONS = ["call", "whatsapp", "book"] as const;
@@ -34,6 +36,81 @@ const th =
   "border-b border-hairline px-3 py-2 text-left text-[13px] font-normal tracking-[0.08em] text-muted uppercase";
 const td = "border-b border-hairline px-3 py-2 text-[15px] text-body";
 const card = "rounded-[18px] border border-[rgba(142,195,224,0.26)] bg-card p-4 sm:p-5";
+
+const STATUS: Record<string, string> = { paid: "Paid", created: "Not paid", failed: "Failed" };
+
+function itemsText(raw: unknown) {
+  try {
+    const items = JSON.parse(String(raw)) as { title: string; size: BeadSize; qty: number }[];
+    return items.map((i) => `${i.title} (${sizeLabel[i.size] ?? i.size}) × ${i.qty}`).join(", ");
+  } catch {
+    return "";
+  }
+}
+
+function Orders({ rows }: { rows: Row[] }) {
+  const paid = rows.filter((r) => r.status === "paid");
+  const total = paid.reduce((s, r) => s + Number(r.amount) / 100, 0);
+  return (
+    <section className={card}>
+      <h2 className="m-0 mb-1 font-display text-[22px] font-normal text-heading">Online orders</h2>
+      <p className="m-0 mb-3 text-[15px] text-muted">
+        {paid.length} paid · {inr(total)}. &ldquo;Not paid&rdquo; means checkout was opened but the payment wasn&apos;t
+        finished; check Razorpay before calling the customer.
+      </p>
+      {rows.length === 0 ? (
+        <p className="m-0 text-muted">No online orders yet.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse">
+            <thead>
+              <tr>
+                {["Time (IST)", "Order no.", "Status", "Amount", "Items", "Customer", "Deliver to", "GSTIN", "Payment id"].map(
+                  (h) => (
+                    <th key={h} className={th}>
+                      {h}
+                    </th>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={String(r.order_no)}>
+                  <td className={`${td} whitespace-nowrap`}>{istTime(String(r.created_at))}</td>
+                  <td className={`${td} whitespace-nowrap text-heading`}>{r.order_no}</td>
+                  <td className={`${td} ${r.status === "paid" ? "text-heading" : "text-muted"}`}>
+                    {STATUS[String(r.status)] ?? r.status}
+                  </td>
+                  <td className={`${td} text-right whitespace-nowrap`}>{inr(Number(r.amount) / 100)}</td>
+                  <td className={`${td} min-w-[200px]`}>{itemsText(r.items)}</td>
+                  <td className={`${td} min-w-[160px]`}>
+                    {r.name}
+                    <br />
+                    <a href={`tel:+91${r.phone}`} className="text-chalk">
+                      {r.phone}
+                    </a>
+                    {r.email ? (
+                      <>
+                        <br />
+                        {r.email}
+                      </>
+                    ) : null}
+                  </td>
+                  <td className={`${td} min-w-[220px]`}>
+                    {r.address} {r.pin}
+                  </td>
+                  <td className={td}>{r.gstin || "—"}</td>
+                  <td className={`${td} whitespace-nowrap`}>{r.rzp_payment_id || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
 
 function CountTable({
   title,
@@ -167,7 +244,7 @@ export function StatsView() {
           className="min-h-12 rounded-full bg-saffron px-6 text-base font-semibold text-on-saffron disabled:opacity-60"
           disabled={loading || !key}
         >
-          {loading ? "Loading…" : data ? "Refresh" : "Show clicks"}
+          {loading ? "Loading…" : data ? "Refresh" : "Show"}
         </button>
       </form>
 
@@ -175,6 +252,7 @@ export function StatsView() {
 
       {data && (
         <>
+          <Orders rows={data.orders ?? []} />
           <CountTable title="By day" first="Day" rows={pivot(data.byDay, "day")} />
           <CountTable
             title="By city / number"

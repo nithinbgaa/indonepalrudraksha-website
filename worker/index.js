@@ -1,12 +1,14 @@
-// Click log for the static site. Cloudflare serves every page from ./out without running this script;
-// only /api/* comes here (run_worker_first in wrangler.jsonc).
+// The site's only server code. Cloudflare serves every page from ./out without running this script;
+// only /api/* comes here (run_worker_first in wrangler.jsonc). Online checkout: see checkout.js.
 //
 //   POST /api/click          one Call / WhatsApp / Book click, sent by the browser with navigator.sendBeacon
-//   GET  /api/clicks?key=…   totals and recent clicks for the private /stats/ page
+//   GET  /api/clicks?key=…   totals, recent clicks and orders for the private /stats/ page
 //
 // Stored per click: time, button, kind (order, ask price, consultation…), page path, city, whether the visitor
 // came from a Google ad (gclid in the page address), and phone or desktop. No IP address, no cookies, nothing
 // that identifies the visitor. Bindings: DB (D1 database), STATS_KEY (secret set in the Cloudflare dashboard).
+
+import { checkoutRoutes, listOrders } from "./checkout.js";
 
 const BUTTONS = new Set(["call", "whatsapp", "book"]);
 const clip = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
@@ -85,11 +87,12 @@ async function readClicks(url, env) {
   const since = istDay(new Date(Date.now() - (days - 1) * 86400000));
   await ensureTable(env.DB);
   const q = (sql) => env.DB.prepare(sql).bind(since).all();
-  const [byDay, byCity, byPage, recent] = await Promise.all([
+  const [byDay, byCity, byPage, recent, orders] = await Promise.all([
     q("SELECT day, button, COUNT(*) AS n FROM clicks WHERE day >= ? GROUP BY day, button ORDER BY day DESC"),
     q("SELECT city, button, COUNT(*) AS n FROM clicks WHERE day >= ? GROUP BY city, button ORDER BY n DESC"),
     q("SELECT page, COUNT(*) AS n FROM clicks WHERE day >= ? GROUP BY page ORDER BY n DESC LIMIT 30"),
     q("SELECT ts, button, kind, page, city, from_ad, device FROM clicks WHERE day >= ? ORDER BY id DESC LIMIT 300"),
+    listOrders(env, since),
   ]);
   return json({
     since,
@@ -97,6 +100,7 @@ async function readClicks(url, env) {
     byCity: byCity.results,
     byPage: byPage.results,
     recent: recent.results,
+    orders,
   });
 }
 
@@ -106,6 +110,8 @@ const worker = {
     try {
       if (url.pathname === "/api/click" && request.method === "POST") return await logClick(request, env);
       if (url.pathname === "/api/clicks" && request.method === "GET") return await readClicks(url, env);
+      const checkout = await checkoutRoutes(request, env, url);
+      if (checkout) return checkout;
     } catch (e) {
       return json({ error: String(e && e.message ? e.message : e) }, 500);
     }

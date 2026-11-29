@@ -7,6 +7,8 @@
   "main": "./worker/index.js",
   "assets": {
     "directory": "./out",
+    // lets the checkout read /prices.json
+    "binding": "ASSETS",
     // unknown addresses get out/404.html with a real 404 status
     "not_found_handling": "404-page",
     // pages live at /folder/index.html; /folder is redirected to /folder/

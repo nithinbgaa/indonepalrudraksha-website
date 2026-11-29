@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 
-// Cart side panel (design: Cart.dc.html). "Place order" builds the order message, opens WhatsApp
-// with it, and empties the cart. The assistant replies with a Razorpay Payment Link whose
-// Reference ID is the order number.
+// Cart side panel (design: Cart.dc.html). When online payment is on (/api/checkout says so), the main button
+// goes to /checkout/ (Razorpay: cards, UPI, net banking, EMI). "Order on WhatsApp" stays as the other way: it builds
+// the order message, opens WhatsApp with it, and empties the cart.
 
 import { useMemo, useState } from "react";
 import { useCart } from "@/lib/cart";
+import { useCheckout } from "@/lib/checkout";
 import { mukhi, sizeLabel, type BeadSize } from "@/data/beads";
 import { site } from "@/data/site";
 import { inr, newOrderNumber, plural, whatsappLink } from "@/lib/format";
@@ -17,6 +18,7 @@ import { Check, Close, Minus, Plus, Trash, WhatsAppIcon } from "@/components/ui/
 
 export function CartPanel() {
   const cart = useCart();
+  const online = useCheckout()?.enabled === true;
   const [placed, setPlaced] = useState<{ order: string; link: string; count: number } | null>(null);
   const [picked, setPicked] = useState("");
   const [gst, setGst] = useState(false);
@@ -212,10 +214,11 @@ export function CartPanel() {
                 <span className="font-display text-2xl text-heading">{inr(cart.total)}</span>
               </div>
               <span className="text-[13px] text-muted">
-                We confirm your order and the delivery charge on WhatsApp, then share our payment details to pay by UPI
-                or bank transfer.
+                {online
+                  ? "Free delivery in India. Pay securely by card, UPI, net banking or EMI."
+                  : "Free delivery in India. We confirm your order on WhatsApp, then share how to pay by UPI or bank transfer."}
               </span>
-              {cart.lines.length > 0 && (
+              {cart.lines.length > 0 && !online && (
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-body">
                   <input
                     type="checkbox"
@@ -226,14 +229,27 @@ export function CartPanel() {
                   I need a GST invoice
                 </label>
               )}
+              {online && cart.lines.length > 0 && (
+                <Link
+                  href="/checkout/"
+                  onClick={close}
+                  className="flex min-h-[54px] items-center justify-center rounded-full bg-saffron text-lg font-semibold text-on-saffron no-underline hover:text-on-saffron"
+                >
+                  Checkout · Pay online
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={placeOrder}
                 disabled={!cart.lines.length}
-                className="flex min-h-[54px] items-center justify-center gap-2.5 rounded-full border-0 bg-saffron text-lg font-semibold text-on-saffron disabled:opacity-45"
+                className={
+                  online
+                    ? "flex min-h-12 items-center justify-center gap-2 rounded-full border border-chalk bg-transparent text-base text-heading disabled:opacity-45"
+                    : "flex min-h-[54px] items-center justify-center gap-2.5 rounded-full border-0 bg-saffron text-lg font-semibold text-on-saffron disabled:opacity-45"
+                }
               >
-                <WhatsAppIcon size={20} />
-                Place order on WhatsApp
+                <WhatsAppIcon size={online ? 18 : 20} />
+                {online ? "Or order on WhatsApp" : "Place order on WhatsApp"}
               </button>
             </div>
           </>

@@ -1,0 +1,99 @@
+"use client";
+
+// Is online payment (Razorpay checkout) switched on? Asked once per page view from /api/checkout, which says
+// yes only when the Razorpay keys are set in Cloudflare. null while we don't know yet.
+
+import { useSyncExternalStore } from "react";
+
+export type CheckoutState = { enabled: boolean; keyId: string } | null;
+
+let state: CheckoutState = null;
+let started = false;
+const subs = new Set<() => void>();
+
+function load() {
+  if (started) return;
+  started = true;
+  const done = (s: CheckoutState) => {
+    state = s;
+    subs.forEach((f) => f());
+  };
+  fetch("/api/checkout", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => done(j?.enabled ? { enabled: true, keyId: String(j.keyId) } : { enabled: false, keyId: "" }))
+    .catch(() => done({ enabled: false, keyId: "" }));
+}
+
+export function useCheckout(): CheckoutState {
+  return useSyncExternalStore(
+    (cb) => {
+      subs.add(cb);
+      load();
+      return () => subs.delete(cb);
+    },
+    () => state,
+    () => null,
+  );
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => {
+      open: () => void;
+      on: (event: string, cb: (r: { error?: { description?: string } }) => void) => void;
+    };
+  }
+}
+
+/** Loads Razorpay's checkout script once. */
+export function loadRazorpay(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.async = true;
+    s.onload = () => resolve(Boolean(window.Razorpay));
+    s.onerror = () => resolve(false);
+    document.body.appendChild(s);
+  });
+}
+
+export const INDIAN_STATES = [
+  "Andaman and Nicobar Islands",
+  "Andhra Pradesh",
+  "Arunachal Pradesh",
+  "Assam",
+  "Bihar",
+  "Chandigarh",
+  "Chhattisgarh",
+  "Dadra and Nagar Haveli and Daman and Diu",
+  "Delhi",
+  "Goa",
+  "Gujarat",
+  "Haryana",
+  "Himachal Pradesh",
+  "Jammu and Kashmir",
+  "Jharkhand",
+  "Karnataka",
+  "Kerala",
+  "Ladakh",
+  "Lakshadweep",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Manipur",
+  "Meghalaya",
+  "Mizoram",
+  "Nagaland",
+  "Odisha",
+  "Puducherry",
+  "Punjab",
+  "Rajasthan",
+  "Sikkim",
+  "Tamil Nadu",
+  "Telangana",
+  "Tripura",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal",
+];
