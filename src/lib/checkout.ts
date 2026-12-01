@@ -2,10 +2,28 @@
 
 // Is online payment (Razorpay checkout) switched on? Asked once per page view from /api/checkout, which says
 // yes only when the Razorpay keys are set in Cloudflare. null while we don't know yet.
+// With Razorpay *test* keys (rzp_test_…) the checkout is shown only to testers, so real customers never make a
+// fake payment: open any page with ?test-checkout=1 to become a tester on that browser, ?test-checkout=0 to stop.
 
 import { useSyncExternalStore } from "react";
 
-export type CheckoutState = { enabled: boolean; keyId: string } | null;
+export type CheckoutState = { enabled: boolean; keyId: string; test: boolean } | null;
+
+const TESTER_KEY = "inr-test-checkout";
+
+function isTester() {
+  try {
+    const q = new URLSearchParams(location.search).get("test-checkout");
+    if (q === "1") localStorage.setItem(TESTER_KEY, "1");
+    if (q === "0") localStorage.removeItem(TESTER_KEY);
+    return localStorage.getItem(TESTER_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+// Remember ?test-checkout=… on whatever page it is opened (this module loads with the cart on every page).
+if (typeof window !== "undefined") isTester();
 
 let state: CheckoutState = null;
 let started = false;
@@ -20,8 +38,12 @@ function load() {
   };
   fetch("/api/checkout", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))
-    .then((j) => done(j?.enabled ? { enabled: true, keyId: String(j.keyId) } : { enabled: false, keyId: "" }))
-    .catch(() => done({ enabled: false, keyId: "" }));
+    .then((j) => {
+      const keyId = j?.enabled ? String(j.keyId) : "";
+      const test = keyId.startsWith("rzp_test_");
+      done({ enabled: Boolean(keyId) && (!test || isTester()), keyId, test });
+    })
+    .catch(() => done({ enabled: false, keyId: "", test: false }));
 }
 
 export function useCheckout(): CheckoutState {

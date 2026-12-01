@@ -168,6 +168,11 @@ export function CheckoutView() {
   return (
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1fr_340px] lg:items-start">
       <form onSubmit={pay} noValidate className={`${card} order-2 flex flex-col gap-4 lg:order-1`}>
+        {checkout?.enabled && checkout.test && (
+          <p className="m-0 rounded-xl border border-saffron px-3 py-2 text-[14px] text-saffron">
+            Test mode: Razorpay test keys are in use, so no real money moves. Only testers see online payment.
+          </p>
+        )}
         <h2 className="m-0 font-display text-[24px] font-normal text-heading">Delivery details</h2>
         {field("name", { autoComplete: "name", required: true })}
         {field("phone", { autoComplete: "tel-national", inputMode: "numeric", required: true, maxLength: 14 })}
