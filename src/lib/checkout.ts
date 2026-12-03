@@ -7,7 +7,9 @@
 
 import { useSyncExternalStore } from "react";
 
-export type CheckoutState = { enabled: boolean; keyId: string; test: boolean } | null;
+/** Payment methods switched on for the Razorpay account. emiMin is the smallest EMI order in paise (0 = unknown). */
+export type Methods = { upi: boolean; card: boolean; netbanking: boolean; emi: boolean; emiMin: number };
+export type CheckoutState = { enabled: boolean; keyId: string; test: boolean; methods: Methods | null } | null;
 
 const TESTER_KEY = "inr-test-checkout";
 
@@ -41,9 +43,9 @@ function load() {
     .then((j) => {
       const keyId = j?.enabled ? String(j.keyId) : "";
       const test = keyId.startsWith("rzp_test_");
-      done({ enabled: Boolean(keyId) && (!test || isTester()), keyId, test });
+      done({ enabled: Boolean(keyId) && (!test || isTester()), keyId, test, methods: j?.methods ?? null });
     })
-    .catch(() => done({ enabled: false, keyId: "", test: false }));
+    .catch(() => done({ enabled: false, keyId: "", test: false, methods: null }));
 }
 
 export function useCheckout(): CheckoutState {

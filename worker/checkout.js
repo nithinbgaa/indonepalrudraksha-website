@@ -1,6 +1,7 @@
 // Online checkout with Razorpay (cards, UPI, net banking, EMI) for priced Rudraksha beads.
 //
-//   GET  /api/checkout              { enabled, keyId }: whether online payment is switched on
+//   GET  /api/checkout              { enabled, keyId, methods }: whether online payment is on, and which payment
+//                                   methods the Razorpay account has (Razorpay's Methods API, cached for an hour)
 //   POST /api/order                 cart + delivery details → our order + a Razorpay order to pay
 //   POST /api/order/verify          checks the payment signature after Razorpay's checkout closes
 //   POST /api/razorpay/webhook      Razorpay's server-to-server notice (backup if the browser closes early)
@@ -44,10 +45,17 @@ async function ensureTable(db) {
         rzp_order_id TEXT UNIQUE,
         rzp_payment_id TEXT,
         paid_at TEXT,
-        from_ad INTEGER NOT NULL DEFAULT 0
+        from_ad INTEGER NOT NULL DEFAULT 0,
+        webhook_at TEXT                    -- when Razorpay's webhook confirmed the payment
       )`,
     )
     .run();
+  // tables made before webhook_at existed
+  try {
+    await db.prepare("ALTER TABLE orders ADD COLUMN webhook_at TEXT").run();
+  } catch {
+    // column already there
+  }
   ready = true;
 }
 
@@ -194,12 +202,15 @@ async function createOrder(request, env) {
   });
 }
 
-async function markPaid(env, rzpOrderId, paymentId) {
+async function markPaid(env, rzpOrderId, paymentId, viaWebhook = false) {
   await ensureTable(env.DB);
+  const now = new Date().toISOString();
   await env.DB.prepare(
-    "UPDATE orders SET status = 'paid', rzp_payment_id = ?, paid_at = COALESCE(paid_at, ?) WHERE rzp_order_id = ?",
+    `UPDATE orders SET status = 'paid', rzp_payment_id = ?, paid_at = COALESCE(paid_at, ?)${
+      viaWebhook ? ", webhook_at = COALESCE(webhook_at, ?)" : ""
+    } WHERE rzp_order_id = ?`,
   )
-    .bind(paymentId, new Date().toISOString(), rzpOrderId)
+    .bind(...(viaWebhook ? [paymentId, now, now, rzpOrderId] : [paymentId, now, rzpOrderId]))
     .run();
   return env.DB.prepare("SELECT order_no FROM orders WHERE rzp_order_id = ?").bind(rzpOrderId).first("order_no");
 }
@@ -235,7 +246,7 @@ async function webhook(request, env) {
   }
   const payment = e?.payload?.payment?.entity;
   if ((e.event === "payment.captured" || e.event === "order.paid") && payment?.order_id) {
-    await markPaid(env, payment.order_id, payment.id);
+    await markPaid(env, payment.order_id, payment.id, true);
   } else if (e.event === "payment.failed" && payment?.order_id) {
     await ensureTable(env.DB);
     await env.DB.prepare("UPDATE orders SET status = 'failed' WHERE rzp_order_id = ? AND status <> 'paid'")
@@ -248,7 +259,7 @@ async function webhook(request, env) {
 export async function listOrders(env, since) {
   await ensureTable(env.DB);
   const r = await env.DB.prepare(
-    `SELECT order_no, created_at, status, amount, items, name, phone, email, address, pin, gstin, rzp_payment_id, paid_at, from_ad
+    `SELECT order_no, created_at, status, amount, items, name, phone, email, address, pin, gstin, rzp_payment_id, paid_at, from_ad, webhook_at
      FROM orders WHERE created_at >= ? ORDER BY id DESC LIMIT 300`,
   )
     .bind(since)
@@ -256,11 +267,45 @@ export async function listOrders(env, since) {
   return r.results;
 }
 
+// Which payment methods the Razorpay account has switched on (Dashboard → Payment methods), so the checkout page
+// offers only working choices. Uses only the public Key Id. null if Razorpay can't be asked; the page then shows all.
+let methodsCache = { at: 0, key: "", data: null };
+async function accountMethods(env) {
+  if (methodsCache.key === env.RAZORPAY_KEY_ID && Date.now() - methodsCache.at < 3600000) return methodsCache.data;
+  let data = null;
+  try {
+    const api = env.RAZORPAY_API || "https://api.razorpay.com";
+    const r = await fetch(`${api}/v1/methods`, {
+      headers: { authorization: "Basic " + btoa(`${env.RAZORPAY_KEY_ID}:`) },
+    });
+    if (r.ok) {
+      const m = await r.json();
+      const mins = Object.values(m.emi_options || {})
+        .flat()
+        .map((o) => Number(o?.min_amount))
+        .filter((n) => n > 0);
+      data = {
+        upi: Boolean(m.upi),
+        card: Boolean(m.card),
+        netbanking: Boolean(m.netbanking && Object.keys(m.netbanking).length),
+        emi: Boolean(m.emi),
+        emiMin: mins.length ? Math.min(...mins) : 0, // paise
+      };
+    }
+  } catch {
+    data = null;
+  }
+  methodsCache = { at: Date.now(), key: env.RAZORPAY_KEY_ID, data };
+  return data;
+}
+
 /** Returns a Response for checkout routes, or null if the path isn't one of them. */
 export async function checkoutRoutes(request, env, url) {
   const p = url.pathname;
-  if (p === "/api/checkout" && request.method === "GET")
-    return json({ enabled: enabled(env), keyId: enabled(env) ? env.RAZORPAY_KEY_ID : "" });
+  if (p === "/api/checkout" && request.method === "GET") {
+    if (!enabled(env)) return json({ enabled: false, keyId: "", methods: null });
+    return json({ enabled: true, keyId: env.RAZORPAY_KEY_ID, methods: await accountMethods(env) });
+  }
   if (p === "/api/order" && request.method === "POST") return createOrder(request, env);
   if (p === "/api/order/verify" && request.method === "POST") return verifyPayment(request, env);
   if (p === "/api/razorpay/webhook" && request.method === "POST") return webhook(request, env);

@@ -65,13 +65,22 @@ function Orders({ rows }: { rows: Row[] }) {
           <table className="w-full border-collapse">
             <thead>
               <tr>
-                {["Time (IST)", "Order no.", "Status", "Amount", "Items", "Customer", "Deliver to", "GSTIN", "Payment id"].map(
-                  (h) => (
-                    <th key={h} className={th}>
-                      {h}
-                    </th>
-                  ),
-                )}
+                {[
+                  "Time (IST)",
+                  "Order no.",
+                  "Status",
+                  "Amount",
+                  "Items",
+                  "Customer",
+                  "Deliver to",
+                  "GSTIN",
+                  "Payment id",
+                  "Razorpay notice",
+                ].map((h) => (
+                  <th key={h} className={th}>
+                    {h}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -102,6 +111,9 @@ function Orders({ rows }: { rows: Row[] }) {
                   </td>
                   <td className={td}>{r.gstin || "—"}</td>
                   <td className={`${td} whitespace-nowrap`}>{r.rzp_payment_id || "—"}</td>
+                  <td className={`${td} whitespace-nowrap`} title="Razorpay's webhook confirmed this payment">
+                    {r.webhook_at ? "✓ received" : "—"}
+                  </td>
                 </tr>
               ))}
             </tbody>

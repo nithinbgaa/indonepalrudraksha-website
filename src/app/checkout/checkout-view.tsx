@@ -38,6 +38,21 @@ const HELP: Partial<Record<Fields, string>> = {
   gstin: "Enter a valid 15-character GSTIN, or untick the GST invoice box.",
 };
 
+type PayMethod = "upi" | "card" | "netbanking" | "emi";
+const METHODS: { id: PayMethod; label: string; note: string; block: string }[] = [
+  { id: "upi", label: "UPI", note: "Google Pay, PhonePe, Paytm or any UPI app", block: "Pay by UPI" },
+  { id: "card", label: "Debit or credit card", note: "Visa, Mastercard, RuPay and more", block: "Pay by card" },
+  { id: "netbanking", label: "Net banking", note: "All major Indian banks", block: "Pay by net banking" },
+  { id: "emi", label: "EMI", note: "Monthly instalments on eligible cards", block: "Pay in EMI" },
+];
+
+const PAY_WORD: Record<PayMethod, string> = {
+  upi: "by UPI",
+  card: "by card",
+  netbanking: "by net banking",
+  emi: "in EMI",
+};
+
 const card = "rounded-[22px] border border-[rgba(142,195,224,0.3)] bg-card p-5 sm:p-7";
 const input =
   "min-h-12 w-full rounded-xl border bg-ground px-3 text-base text-heading outline-none focus-visible:border-chalk";
@@ -61,6 +76,7 @@ export function CheckoutView() {
   const [bad, setBad] = useState<Fields[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [method, setMethod] = useState<PayMethod>("upi");
 
   const set = (k: Fields) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setV((o) => ({ ...o, [k]: e.target.value }));
@@ -96,6 +112,17 @@ export function CheckoutView() {
     </label>
   );
 
+  // Offer only what the Razorpay account has switched on (all four if Razorpay couldn't be asked). EMI also needs
+  // the order to reach the smallest EMI amount.
+  const m = checkout?.methods;
+  const emiMin = m?.emiMin ?? 0;
+  const options = METHODS.map((x) => {
+    const on = m ? m[x.id] : true;
+    const tooSmall = x.id === "emi" && emiMin > 0 && cart.total * 100 < emiMin;
+    return { ...x, on, ok: on && !tooSmall, tooSmall };
+  }).filter((x) => x.on);
+  const chosen = options.find((x) => x.id === method && x.ok) ?? options.find((x) => x.ok);
+
   const pay = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
@@ -120,7 +147,8 @@ export function CheckoutView() {
         if (Array.isArray(o.fields)) setBad(o.fields);
         throw new Error(o.error || "Payment could not be started. Please try again.");
       }
-      if (!(await loadRazorpay()) || !window.Razorpay) throw new Error("Razorpay could not load. Check your connection.");
+      if (!(await loadRazorpay()) || !window.Razorpay)
+        throw new Error("Razorpay could not load. Check your connection.");
 
       const rzp = new window.Razorpay({
         key: o.keyId,
@@ -129,7 +157,17 @@ export function CheckoutView() {
         currency: "INR",
         name: site.name,
         description: `Order ${o.orderNo}`,
-        prefill: o.prefill,
+        // open straight on the method chosen on our page; the customer can still switch inside Razorpay
+        prefill: chosen ? { ...o.prefill, method: chosen.id } : o.prefill,
+        ...(chosen && {
+          config: {
+            display: {
+              blocks: { chosen: { name: chosen.block, instruments: [{ method: chosen.id }] } },
+              sequence: ["block.chosen"],
+              preferences: { show_default_blocks: true },
+            },
+          },
+        }),
         notes: { order_no: o.orderNo },
         theme: { color: "#e39a4c" },
         modal: { ondismiss: () => setBusy(false) },
@@ -210,6 +248,36 @@ export function CheckoutView() {
         </label>
         {gst && field("gstin", { maxLength: 15, autoCapitalize: "characters" })}
 
+        {checkout?.enabled && options.length > 0 && (
+          <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
+            <legend className="mb-2 p-0 font-display text-[22px] text-heading">Payment method</legend>
+            {options.map((x) => (
+              <label
+                key={x.id}
+                className={`flex min-h-[60px] items-center gap-3 rounded-2xl border px-4 py-2.5 ${
+                  chosen?.id === x.id ? "border-saffron bg-ground" : "border-edge"
+                } ${x.ok ? "cursor-pointer" : "opacity-55"}`}
+              >
+                <input
+                  type="radio"
+                  name="method"
+                  value={x.id}
+                  checked={chosen?.id === x.id}
+                  disabled={!x.ok}
+                  onChange={() => setMethod(x.id)}
+                  className="size-5 flex-none accent-saffron"
+                />
+                <span className="flex flex-col">
+                  <span className="text-[16px] text-heading">{x.label}</span>
+                  <span className="text-[13px] text-muted">
+                    {x.tooSmall ? `On orders of ${inr(Math.ceil(emiMin / 100))} and above` : x.note}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+
         {error && (
           <p role="alert" className="m-0 text-delete">
             {error}
@@ -221,7 +289,11 @@ export function CheckoutView() {
           disabled={busy || checkout?.enabled !== true}
           className="flex min-h-[54px] items-center justify-center rounded-full border-0 bg-saffron text-lg font-semibold text-on-saffron disabled:opacity-50"
         >
-          {busy ? "Opening secure payment…" : `Pay ${inr(cart.total)} securely`}
+          {busy
+            ? "Opening secure payment…"
+            : chosen
+              ? `Pay ${inr(cart.total)} ${PAY_WORD[chosen.id]}`
+              : `Pay ${inr(cart.total)} securely`}
         </button>
         {checkout && !checkout.enabled && (
           <p className="m-0 text-[15px] text-muted">
@@ -233,9 +305,10 @@ export function CheckoutView() {
           </p>
         )}
         <p className="m-0 text-[13px] leading-normal text-muted">
-          Payments are processed securely by Razorpay. EMI appears for eligible cards and order amounts. By paying you
-          agree to our <Link href="/terms/">terms</Link>, <Link href="/shipping-and-returns/">shipping and returns</Link>{" "}
-          and <Link href="/privacy/">privacy policy</Link>.
+          Payments are processed securely by Razorpay; card details are entered on Razorpay&apos;s secure form, never on
+          our site. EMI is offered on eligible cards, on your bank&apos;s terms. By paying you agree to our{" "}
+          <Link href="/terms/">terms</Link>, <Link href="/shipping-and-returns/">shipping and returns</Link> and{" "}
+          <Link href="/privacy/">privacy policy</Link>.
         </p>
       </form>
 
