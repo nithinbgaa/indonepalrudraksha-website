@@ -16,6 +16,7 @@ import {
   istDay,
   istStamp,
   json,
+  payMode,
   phoneOk,
   razorpayOrder,
   readJson,
@@ -52,10 +53,17 @@ async function ensureTables(db) {
         rzp_payment_id TEXT,
         paid_at TEXT,
         webhook_at TEXT,
-        from_ad INTEGER NOT NULL DEFAULT 0
+        from_ad INTEGER NOT NULL DEFAULT 0,
+        mode TEXT NOT NULL DEFAULT 'test'  -- test | live: which Razorpay keys took the payment
       )`,
     )
     .run();
+  // Bookings made before this column existed were all made with test keys (live keys came later).
+  try {
+    await db.prepare("ALTER TABLE bookings ADD COLUMN mode TEXT NOT NULL DEFAULT 'test'").run();
+  } catch {
+    // column already there
+  }
   await db.prepare("CREATE INDEX IF NOT EXISTS bookings_day ON bookings(day, slot)").run();
   await db
     .prepare(
@@ -81,24 +89,27 @@ const range = (cfg) => {
 const feeToday = (c) => (istDay() <= c.offerEnds ? c.fee : c.regularFee);
 
 /** {"2026-12-05": [660, 930], …}: slots that can't be booked (paid, being paid, or blocked). */
-async function takenSlots(env, from, to) {
+/** Test bookings only take slots for testers, so real visitors never see them. */
+async function takenSlots(env, from, to, mode) {
   await ensureTables(env.DB);
   const r = await env.DB.prepare(
     `SELECT day, slot FROM bookings
-       WHERE day BETWEEN ?1 AND ?2 AND (status = 'paid' OR (status = 'created' AND created_at > ?3))
+       WHERE day BETWEEN ?1 AND ?2 AND mode = ?4 AND (status = 'paid' OR (status = 'created' AND created_at > ?3))
      UNION SELECT day, slot FROM slot_blocks WHERE day BETWEEN ?1 AND ?2`,
   )
-    .bind(from, to, holdSince())
+    .bind(from, to, holdSince(), mode)
     .all();
   const taken = {};
   for (const { day, slot } of r.results) (taken[day] ||= []).push(slot);
   return taken;
 }
 
-async function getSlots(request, env) {
+async function getSlots(request, env, url) {
   const cfg = await shopConfig(request, env);
   const { from, to } = range(cfg);
-  return json({ from, to, taken: await takenSlots(env, from, to) });
+  // Testers ask for ?mode=test; it only counts while test keys are set.
+  const mode = url.searchParams.get("mode") === "test" && payMode(env) === "test" ? "test" : "live";
+  return json({ from, to, taken: await takenSlots(env, from, to, mode) });
 }
 
 /** Problems with a requested day and slot, or "" if it can be booked (ignoring whether it is taken). */
@@ -148,7 +159,8 @@ async function createBooking(request, env) {
   const { out: p, errors } = checkPerson(body.customer);
   if (errors.length) return json({ error: "Please check the highlighted details", fields: errors }, 400);
 
-  const taken = await takenSlots(env, day, day);
+  const mode = payMode(env);
+  const taken = await takenSlots(env, day, day, mode);
   if ((taken[day] || []).includes(slot))
     return json({ error: "Sorry, that slot has just been booked. Please choose another.", slotGone: true }, 409);
 
@@ -157,8 +169,8 @@ async function createBooking(request, env) {
   for (let i = 0; i < 4 && !bookingNo; i++) {
     const n = newBookingNo();
     const r = await env.DB.prepare(
-      `INSERT OR IGNORE INTO bookings (booking_no, created_at, status, day, slot, amount, name, phone, email, dob, tob, pob, notes, from_ad)
-       VALUES (?, ?, 'created', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR IGNORE INTO bookings (booking_no, created_at, status, day, slot, amount, name, phone, email, dob, tob, pob, notes, from_ad, mode)
+       VALUES (?, ?, 'created', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
       .bind(
         n,
@@ -174,6 +186,7 @@ async function createBooking(request, env) {
         p.pob,
         p.notes,
         body.fromAd ? 1 : 0,
+        mode,
       )
       .run();
     if (r.meta.changes === 1) bookingNo = n;
@@ -182,10 +195,10 @@ async function createBooking(request, env) {
 
   // Two people starting at the same moment: the earlier booking keeps the slot.
   const first = await env.DB.prepare(
-    `SELECT booking_no FROM bookings WHERE day = ? AND slot = ? AND (status = 'paid' OR (status = 'created' AND created_at > ?))
+    `SELECT booking_no FROM bookings WHERE day = ? AND slot = ? AND mode = ? AND (status = 'paid' OR (status = 'created' AND created_at > ?))
      ORDER BY id LIMIT 1`,
   )
-    .bind(day, slot, holdSince())
+    .bind(day, slot, mode, holdSince())
     .first("booking_no");
   if (first !== bookingNo) {
     await env.DB.prepare("UPDATE bookings SET status = 'failed' WHERE booking_no = ?").bind(bookingNo).run();
@@ -243,7 +256,7 @@ async function listConsultations(url, env) {
   const since = addDays(today, -30);
   const [bookings, blocks] = await Promise.all([
     env.DB.prepare(
-      `SELECT booking_no, created_at, status, day, slot, amount, name, phone, email, dob, tob, pob, notes, rzp_payment_id, paid_at, webhook_at, from_ad
+      `SELECT booking_no, created_at, status, day, slot, amount, name, phone, email, dob, tob, pob, notes, rzp_payment_id, paid_at, webhook_at, from_ad, mode
        FROM bookings WHERE day >= ? AND status <> 'failed' ORDER BY day, slot, id LIMIT 500`,
     )
       .bind(since)
@@ -277,7 +290,7 @@ async function blockSlot(request, env) {
 /** Returns a Response for consultation routes, or null if the path isn't one of them. */
 export async function consultRoutes(request, env, url) {
   const p = url.pathname;
-  if (p === "/api/slots" && request.method === "GET") return getSlots(request, env);
+  if (p === "/api/slots" && request.method === "GET") return getSlots(request, env, url);
   if (p === "/api/booking" && request.method === "POST") return createBooking(request, env);
   if (p === "/api/consultations" && request.method === "GET") return listConsultations(url, env);
   if (p === "/api/slots/block" && request.method === "POST") return blockSlot(request, env);

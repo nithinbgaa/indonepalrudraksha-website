@@ -50,7 +50,7 @@ function itemsText(raw: unknown) {
 }
 
 function Orders({ rows }: { rows: Row[] }) {
-  const paid = rows.filter((r) => r.status === "paid");
+  const paid = rows.filter((r) => r.status === "paid" && r.mode !== "test");
   const total = paid.reduce((s, r) => s + Number(r.amount) / 100, 0);
   return (
     <section className={card}>
@@ -91,6 +91,7 @@ function Orders({ rows }: { rows: Row[] }) {
                   <td className={`${td} whitespace-nowrap text-heading`}>{r.order_no}</td>
                   <td className={`${td} ${r.status === "paid" ? "text-heading" : "text-muted"}`}>
                     {STATUS[String(r.status)] ?? r.status}
+                    {r.mode === "test" && <span className="block text-[12px] text-saffron">Test</span>}
                   </td>
                   <td className={`${td} text-right whitespace-nowrap`}>
                     {inr(Number(r.amount) / 100)}

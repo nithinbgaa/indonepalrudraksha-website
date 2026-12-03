@@ -113,7 +113,11 @@ const takenSubs = new Set<() => void>();
 
 export function refreshTaken() {
   takenStarted = true;
-  fetch("/api/slots", { cache: "no-store" })
+  let tester = false;
+  try {
+    tester = localStorage.getItem("inr-test-checkout") === "1"; // see src/lib/checkout.ts
+  } catch {}
+  fetch(tester ? "/api/slots?mode=test" : "/api/slots", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))
     .then((j) => {
       if (j?.taken) {

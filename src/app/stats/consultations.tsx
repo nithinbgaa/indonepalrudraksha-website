@@ -69,17 +69,17 @@ export function Consultations({ k, nonce }: { k: string; nonce: number }) {
   const choices = Array.from({ length: (consultation.weeksAhead + 1) * 7 }, (_, i) => dayKey(addDays(istToday(), i)));
   const cur = day || today;
   const upcoming = data.bookings.filter((b) => String(b.day) >= today);
-  const paidUpcoming = upcoming.filter((b) => b.status === "paid");
-  const paidAll = data.bookings.filter((b) => b.status === "paid");
+  const paidUpcoming = upcoming.filter((b) => b.status === "paid" && b.mode !== "test");
+  const paidAll = data.bookings.filter((b) => b.status === "paid" && b.mode !== "test");
 
   return (
     <>
       <section className={card}>
         <h2 className="m-0 mb-1 font-display text-[22px] font-normal text-heading">Consultations</h2>
         <p className="m-0 mb-3 text-[15px] text-muted">
-          {paidUpcoming.length} paid and upcoming · {paidAll.length} paid in the last 30 days ·{" "}
-          {inr(paidAll.reduce((s, b) => s + Number(b.amount) / 100, 0))}. &ldquo;Not paid&rdquo; means the payment
-          wasn&apos;t finished; the slot is free again after 15 minutes.
+          {paidUpcoming.length} paid and upcoming (test bookings not counted) · {paidAll.length} paid in the last 30
+          days · {inr(paidAll.reduce((s, b) => s + Number(b.amount) / 100, 0))}. &ldquo;Not paid&rdquo; means the
+          payment wasn&apos;t finished; the slot is free again after 15 minutes.
         </p>
         {data.bookings.length === 0 ? (
           <p className="m-0 text-muted">No consultations booked online yet.</p>
@@ -115,6 +115,7 @@ export function Consultations({ k, nonce }: { k: string; nonce: number }) {
                     </td>
                     <td className={`${td} ${b.status === "paid" ? "text-heading" : "text-muted"}`}>
                       {STATUS[String(b.status)] ?? b.status}
+                      {b.mode === "test" && <span className="block text-[12px] text-saffron">Test</span>}
                     </td>
                     <td className={`${td} min-w-[150px]`}>
                       {b.name}
@@ -181,7 +182,9 @@ export function Consultations({ k, nonce }: { k: string; nonce: number }) {
         </div>
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {consultation.slots.map((slot) => {
-            const paid = data.bookings.find((b) => b.day === cur && Number(b.slot) === slot && b.status === "paid");
+            const paid = data.bookings.find(
+              (b) => b.day === cur && Number(b.slot) === slot && b.status === "paid" && b.mode !== "test",
+            );
             const blocked = data.blocks.find((b) => b.day === cur && b.slot === slot);
             const id = `${cur}:${slot}`;
             return (

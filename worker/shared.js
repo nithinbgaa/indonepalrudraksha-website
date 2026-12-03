@@ -8,6 +8,8 @@ export const json = (data, status = 200) =>
 
 export const str = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
 export const enabled = (env) => Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET);
+/** "test" while Razorpay test keys are set, else "live". Test orders and bookings are kept apart from live ones. */
+export const payMode = (env) => (String(env.RAZORPAY_KEY_ID || "").startsWith("rzp_test_") ? "test" : "live");
 
 export async function hmacHex(secret, message) {
   const key = await crypto.subtle.importKey(

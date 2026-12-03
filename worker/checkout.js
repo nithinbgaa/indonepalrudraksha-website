@@ -19,6 +19,7 @@ import {
   hmacHex,
   istStamp,
   json,
+  payMode,
   phoneOk,
   razorpayOrder,
   readJson,
@@ -55,12 +56,14 @@ async function ensureTable(db) {
         paid_at TEXT,
         from_ad INTEGER NOT NULL DEFAULT 0,
         webhook_at TEXT,                   -- when Razorpay's webhook confirmed the payment
-        shipping INTEGER NOT NULL DEFAULT 0 -- delivery charge, paise
+        shipping INTEGER NOT NULL DEFAULT 0, -- delivery charge, paise
+        mode TEXT NOT NULL DEFAULT 'test'  -- test | live: which Razorpay keys took the payment
       )`,
     )
     .run();
   // tables made before these columns existed
-  for (const col of ["webhook_at TEXT", "shipping INTEGER NOT NULL DEFAULT 0"]) {
+  // (orders before `mode` existed were all made with test keys)
+  for (const col of ["webhook_at TEXT", "shipping INTEGER NOT NULL DEFAULT 0", "mode TEXT NOT NULL DEFAULT 'test'"]) {
     try {
       await db.prepare(`ALTER TABLE orders ADD COLUMN ${col}`).run();
     } catch {
@@ -136,8 +139,8 @@ async function createOrder(request, env) {
   for (let i = 0; i < 4 && !orderNo; i++) {
     const n = newOrderNo();
     const r = await env.DB.prepare(
-      `INSERT OR IGNORE INTO orders (order_no, created_at, status, amount, items, name, phone, email, address, pin, gstin, from_ad, shipping)
-       VALUES (?, ?, 'created', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR IGNORE INTO orders (order_no, created_at, status, amount, items, name, phone, email, address, pin, gstin, from_ad, shipping, mode)
+       VALUES (?, ?, 'created', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
       .bind(
         n,
@@ -152,6 +155,7 @@ async function createOrder(request, env) {
         c.gstin,
         body.fromAd ? 1 : 0,
         shipping,
+        payMode(env),
       )
       .run();
     if (r.meta.changes === 1) orderNo = n;
@@ -238,7 +242,7 @@ async function webhook(request, env) {
 export async function listOrders(env, since) {
   await ensureTable(env.DB);
   const r = await env.DB.prepare(
-    `SELECT order_no, created_at, status, amount, shipping, items, name, phone, email, address, pin, gstin, rzp_payment_id, paid_at, from_ad, webhook_at
+    `SELECT order_no, created_at, status, amount, shipping, items, name, phone, email, address, pin, gstin, rzp_payment_id, paid_at, from_ad, webhook_at, mode
      FROM orders WHERE created_at >= ? ORDER BY id DESC LIMIT 300`,
   )
     .bind(since)
