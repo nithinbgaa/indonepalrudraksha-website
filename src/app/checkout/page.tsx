@@ -12,7 +12,7 @@ export default function Checkout() {
     <TextPage
       eyebrow="Checkout"
       title="Delivery and payment"
-      intro="Free delivery anywhere in India. Pay securely by card, UPI, net banking or EMI."
+      intro="Delivery anywhere in India from ₹100, by state. Pay securely by UPI, card, net banking or EMI."
       plain
     >
       <CheckoutView />

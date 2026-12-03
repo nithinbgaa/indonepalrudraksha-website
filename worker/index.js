@@ -1,5 +1,6 @@
 // The site's only server code. Cloudflare serves every page from ./out without running this script;
-// only /api/* comes here (run_worker_first in wrangler.jsonc). Online checkout: see checkout.js.
+// only /api/* comes here (run_worker_first in wrangler.jsonc). Online checkout: checkout.js; consultation
+// booking: consult.js.
 //
 //   POST /api/click          one Call / WhatsApp / Book click, sent by the browser with navigator.sendBeacon
 //   GET  /api/clicks?key=…   totals, recent clicks and orders for the private /stats/ page
@@ -9,6 +10,7 @@
 // that identifies the visitor. Bindings: DB (D1 database), STATS_KEY (secret set in the Cloudflare dashboard).
 
 import { checkoutRoutes, listOrders } from "./checkout.js";
+import { consultRoutes } from "./consult.js";
 
 const BUTTONS = new Set(["call", "whatsapp", "book"]);
 const clip = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
@@ -112,6 +114,8 @@ const worker = {
       if (url.pathname === "/api/clicks" && request.method === "GET") return await readClicks(url, env);
       const checkout = await checkoutRoutes(request, env, url);
       if (checkout) return checkout;
+      const consult = await consultRoutes(request, env, url);
+      if (consult) return consult;
     } catch (e) {
       return json({ error: String(e && e.message ? e.message : e) }, 500);
     }

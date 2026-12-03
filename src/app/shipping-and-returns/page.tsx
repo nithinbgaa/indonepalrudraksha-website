@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { site } from "@/data/site";
+import { shipping, site } from "@/data/site";
+import { inr } from "@/lib/format";
 import { TextPage } from "@/components/layout/text-page";
 
 export const metadata: Metadata = {
@@ -10,20 +11,29 @@ export const metadata: Metadata = {
 
 export default function Shipping() {
   return (
-    <TextPage eyebrow="Help" title="Shipping and returns" updated="29 November 2026">
+    <TextPage eyebrow="Help" title="Shipping and returns" updated="3 December 2026">
       <h2>How ordering works</h2>
       <p>
-        Beads with a price can be ordered at checkout: enter your delivery address and pay by card, UPI, net banking
-        or EMI through Razorpay. You get an order number straight away. You can also send your cart to us on
-        WhatsApp; we confirm it there and share our payment details to pay by UPI or bank transfer. Malas, bracelets
-        and rare beads are ordered on WhatsApp. Every order is dispatched once payment is received. We do not offer
-        cash on delivery.
+        Beads with a price can be ordered at checkout: enter your delivery address and pay by card, UPI, net banking or
+        EMI through Razorpay. You get an order number straight away. You can also send your cart to us on WhatsApp; we
+        confirm it there and share our payment details to pay by UPI or bank transfer. Malas, bracelets and rare beads
+        are ordered on WhatsApp. Every order is dispatched once payment is received. We do not offer cash on delivery.
       </p>
       <h2>Shipping within India</h2>
       <ul>
         <li>Dispatch: within 2 working days of payment.</li>
         <li>Delivery: usually 3–7 working days after dispatch, depending on your PIN code.</li>
-        <li>Charges: free delivery anywhere in India.</li>
+        <li>
+          Charges, by the delivery state you choose at checkout (shown before you pay):
+          <ul>
+            {shipping.rates.map((r) => (
+              <li key={r.fee}>
+                {r.label}: {inr(r.fee)}
+              </li>
+            ))}
+            <li>Rest of India: {inr(shipping.otherFee)}</li>
+          </ul>
+        </li>
         <li>We share the courier name and tracking number on WhatsApp.</li>
       </ul>
       <h2>Shipping outside India</h2>

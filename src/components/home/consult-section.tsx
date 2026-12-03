@@ -1,12 +1,11 @@
 import { consultation, site } from "@/data/site";
-import { inr } from "@/lib/format";
 import { Backdrop } from "@/components/ui/backdrop";
 import { Booking } from "./booking";
 
 const STEPS = [
-  "Choose a preferred day and a 30-minute slot.",
-  "Send it to us on WhatsApp with your date, time and place of birth.",
-  `We confirm your slot, share the payment details for ${inr(consultation.fee)} (UPI or bank transfer) and send the call details.`,
+  "Choose a day and a free 30-minute slot. Only 10 slots a day.",
+  "Enter your date, time and place of birth, and pay securely by UPI, card or net banking.",
+  "Your slot is reserved instantly. We send the call details on WhatsApp.",
 ];
 
 export function ConsultSection({ headingLevel = "h2" }: { headingLevel?: "h1" | "h2" }) {
@@ -48,7 +47,6 @@ export function ConsultSection({ headingLevel = "h2" }: { headingLevel?: "h1" | 
           </ol>
           <div className="flex flex-wrap gap-x-6 gap-y-2.5 text-[15px] text-muted">
             <span>{consultation.durationMinutes}-minute call</span>
-            <span>{inr(consultation.fee)}</span>
             <span>{consultation.hoursLabel}</span>
           </div>
         </div>

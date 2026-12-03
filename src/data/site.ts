@@ -57,7 +57,7 @@ export const site = {
   assurances: {
     origin: "every bead sourced from Nepal",
     checked: "every bead checked by hand before it is sent",
-    delivery: "free delivery across India, and abroad on request",
+    delivery: "shipped across India, and abroad on request",
   },
 
   maxQtyPerItem: 10,
@@ -68,8 +68,40 @@ export const site = {
   verification: { google: "" as string, facebook: "" as string },
 } as const;
 
+// Delivery charge for online bead orders, by the state chosen at checkout (worker/checkout.js charges the same,
+// read from /shop-config.json). Outside India: quoted on WhatsApp.
+export const shipping = {
+  rates: [
+    { fee: 100, label: "Telangana and Andhra Pradesh", states: ["Telangana", "Andhra Pradesh"] },
+    {
+      fee: 200,
+      label: "North-East, Jammu and Kashmir, Ladakh, Andaman and Nicobar, Lakshadweep",
+      states: [
+        "Arunachal Pradesh",
+        "Assam",
+        "Manipur",
+        "Meghalaya",
+        "Mizoram",
+        "Nagaland",
+        "Sikkim",
+        "Tripura",
+        "Jammu and Kashmir",
+        "Ladakh",
+        "Andaman and Nicobar Islands",
+        "Lakshadweep",
+      ],
+    },
+  ],
+  otherFee: 150, // every other state and union territory
+};
+
 export const consultation = {
-  fee: 500,
+  // Launch offer: `fee` is charged for bookings made up to and including `offerEnds` (IST date); from the next
+  // day the site charges `regularFee`. The page shows the regular fee crossed out next to the offer. To extend the
+  // offer, move `offerEnds`; to end it, set `fee` equal to `regularFee`.
+  fee: 300,
+  regularFee: 1200,
+  offerEnds: "2026-12-31",
   durationMinutes: 30,
   // 10 slots a day, IST, as minutes from midnight. 11:00 AM – 6:00 PM with a break 1:30–3:30 PM.
   slots: [660, 690, 720, 750, 780, 930, 960, 990, 1020, 1050],
@@ -80,9 +112,7 @@ export const consultation = {
   minLeadMinutes: 120,
   // How many weeks ahead customers can pick.
   weeksAhead: 5,
-  // Razorpay Payment Button id (starts with pl_). Empty = show "Book on WhatsApp" instead.
-  razorpayButtonId: "",
-  // Shown after payment: "We'll confirm your slot on WhatsApp within … hours".
+  // Shown after payment: "We'll send the call details on WhatsApp within … hours".
   confirmWithinHours: "12",
   rescheduleHours: 12, // reschedule at least this many hours before the slot
   cancelHours: 24, // full refund if cancelled at least this many hours before
@@ -99,8 +129,8 @@ export const ads = {
   conversions: {
     order: "", // "Place order on WhatsApp" in the cart
     askPrice: "", // "Ask for price" on malas, bracelets and rare beads
-    consultRequest: "", // "Book on WhatsApp" in the consultation card
-    consultPaid: "", // the thank-you page after a Razorpay consultation payment
+    consultRequest: "", // "Book on WhatsApp" in the consultation card (when online booking is off)
+    consultPaid: "", // a consultation paid online
     whatsapp: "", // any other WhatsApp chat link
   },
 };

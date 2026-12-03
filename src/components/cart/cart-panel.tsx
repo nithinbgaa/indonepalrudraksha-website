@@ -9,6 +9,9 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useCart } from "@/lib/cart";
 import { useCheckout } from "@/lib/checkout";
+import { shippingRange } from "@/lib/pricing";
+
+const range = shippingRange();
 import { mukhi, sizeLabel, type BeadSize } from "@/data/beads";
 import { site } from "@/data/site";
 import { inr, newOrderNumber, plural, whatsappLink } from "@/lib/format";
@@ -215,8 +218,8 @@ export function CartPanel() {
               </div>
               <span className="text-[13px] text-muted">
                 {online
-                  ? "Free delivery in India. Pay securely by card, UPI, net banking or EMI."
-                  : "Free delivery in India. We confirm your order on WhatsApp, then share how to pay by UPI or bank transfer."}
+                  ? `Delivery ${inr(range.min)}–${inr(range.max)} by state, added at checkout. Pay by UPI, card, net banking or EMI.`
+                  : "We confirm your order and the delivery charge on WhatsApp, then share how to pay by UPI or bank transfer."}
               </span>
               {cart.lines.length > 0 && !online && (
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-body">

@@ -6,7 +6,7 @@ import { ConsultSection } from "@/components/home/consult-section";
 
 export const metadata: Metadata = {
   title: "Horoscope consultation",
-  description: `Book a 30-minute horoscope consultation with ${site.founder.name}, ₹${consultation.fee}. He reads your chart and recommends the Rudraksha best matched to it.`,
+  description: `Book a 30-minute one-to-one horoscope consultation with ${site.founder.name}. Only ${consultation.slots.length} slots a day. He reads your chart and recommends the Rudraksha best matched to it.`,
   alternates: { canonical: "/consultation/" },
 };
 

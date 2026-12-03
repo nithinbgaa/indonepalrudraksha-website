@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { visits } from "@/data/visit";
 import { sizeLabel, type BeadSize } from "@/data/beads";
 import { inr } from "@/lib/format";
+import { Consultations } from "./consultations";
 
 type Row = Record<string, string | number>;
 type Data = { since: string; byDay: Row[]; byCity: Row[]; byPage: Row[]; recent: Row[]; orders?: Row[] };
@@ -91,7 +92,14 @@ function Orders({ rows }: { rows: Row[] }) {
                   <td className={`${td} ${r.status === "paid" ? "text-heading" : "text-muted"}`}>
                     {STATUS[String(r.status)] ?? r.status}
                   </td>
-                  <td className={`${td} text-right whitespace-nowrap`}>{inr(Number(r.amount) / 100)}</td>
+                  <td className={`${td} text-right whitespace-nowrap`}>
+                    {inr(Number(r.amount) / 100)}
+                    {Number(r.shipping) > 0 && (
+                      <span className="block text-[13px] text-muted">
+                        incl. {inr(Number(r.shipping) / 100)} delivery
+                      </span>
+                    )}
+                  </td>
                   <td className={`${td} min-w-[200px]`}>{itemsText(r.items)}</td>
                   <td className={`${td} min-w-[160px]`}>
                     {r.name}
@@ -180,6 +188,7 @@ export function StatsView() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [nonce, setNonce] = useState(0);
 
   const load = async (k: string, d: number) => {
     if (!k) return;
@@ -190,6 +199,7 @@ export function StatsView() {
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || `Error ${r.status}`);
       setData(j);
+      setNonce((n) => n + 1);
       try {
         localStorage.setItem(KEY_STORE, k);
       } catch {}
@@ -265,6 +275,7 @@ export function StatsView() {
       {data && (
         <>
           <Orders rows={data.orders ?? []} />
+          <Consultations k={key} nonce={nonce} />
           <CountTable title="By day" first="Day" rows={pivot(data.byDay, "day")} />
           <CountTable
             title="By city / number"

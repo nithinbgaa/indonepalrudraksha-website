@@ -1,6 +1,7 @@
 // Consultation calendar maths, always in IST (UTC+5:30) whatever the visitor's time zone.
 // A "day" is a Date whose UTC fields hold the IST calendar date at 00:00.
 
+import { useSyncExternalStore } from "react";
 import { consultation } from "@/data/site";
 
 const IST = 330 * 60000;
@@ -48,29 +49,51 @@ export function weekLabel(start: Date) {
     : `${start.getUTCDate()} ${MO[start.getUTCMonth()]} – ${end.getUTCDate()} ${MO[end.getUTCMonth()]}`;
 }
 
+export interface SlotInfo {
+  start: number;
+  open: boolean; // can be booked now
+  booked: boolean; // taken (paid, being paid, or blocked by staff)
+}
 export interface DayInfo {
   date: Date;
   key: string;
   past: boolean;
   closed: boolean;
-  slots: { start: number; open: boolean }[];
-  open: number;
+  slots: SlotInfo[];
+  open: number; // slots that can still be booked
 }
 
-export function weekDays(week: number): DayInfo[] {
+/** Taken slots per IST day, from /api/slots: {"2026-12-05": [660, 930]}. */
+export type Taken = Record<string, number[]>;
+
+export function dayInfo(date: Date, taken: Taken | null = null): DayInfo {
+  const today = istToday();
+  const cutoff = istNow().getTime() + consultation.minLeadMinutes * 60000;
+  const key = dayKey(date);
+  const past = date < today;
+  const closed = consultation.closedWeekdays.includes(date.getUTCDay());
+  const gone = taken?.[key] ?? [];
+  const slots = consultation.slots.map((s) => {
+    const booked = gone.includes(s);
+    return { start: s, booked, open: !past && !closed && !booked && date.getTime() + s * 60000 > cutoff };
+  });
+  return { date, key, past, closed, slots, open: slots.filter((s) => s.open).length };
+}
+
+export function weekDays(week: number, taken: Taken | null = null): DayInfo[] {
   const today = istToday();
   const start = addDays(today, -((today.getUTCDay() + 6) % 7) + week * 7); // Monday
-  const cutoff = istNow().getTime() + consultation.minLeadMinutes * 60000;
-  return Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(start, i);
-    const past = date < today;
-    const closed = consultation.closedWeekdays.includes(date.getUTCDay());
-    const slots = consultation.slots.map((s) => ({
-      start: s,
-      open: !past && !closed && date.getTime() + s * 60000 > cutoff,
-    }));
-    return { date, key: dayKey(date), past, closed, slots, open: slots.filter((s) => s.open).length };
-  });
+  return Array.from({ length: 7 }, (_, i) => dayInfo(addDays(start, i), taken));
+}
+
+/** The first day from today with a slot that can be booked, within the bookable weeks. */
+export function nextOpenDay(taken: Taken | null): DayInfo | null {
+  const today = istToday();
+  for (let i = 0; i < (consultation.weeksAhead + 1) * 7; i++) {
+    const d = dayInfo(addDays(today, i), taken);
+    if (d.open > 0) return d;
+  }
+  return null;
 }
 
 export const CONSULT_KEY = "inr-consult-v1";
@@ -78,4 +101,37 @@ export interface ChosenSlot {
   day: string; // YYYY-MM-DD (IST)
   start: number; // minutes from midnight IST
   label: string; // "Mon, 16 Nov · 11:00 – 11:30 AM IST"
+  bookingNo?: string; // set once paid online
+  amount?: number; // rupees paid online
+}
+
+// Taken slots, fetched once per page view from /api/slots (worker/consult.js) and again after a failed booking.
+// null while loading or if online booking is off; the calendar then shows every slot as free.
+let takenState: Taken | null = null;
+let takenStarted = false;
+const takenSubs = new Set<() => void>();
+
+export function refreshTaken() {
+  takenStarted = true;
+  fetch("/api/slots", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => {
+      if (j?.taken) {
+        takenState = j.taken as Taken;
+        takenSubs.forEach((f) => f());
+      }
+    })
+    .catch(() => {});
+}
+
+export function useTaken(): Taken | null {
+  return useSyncExternalStore(
+    (f) => {
+      takenSubs.add(f);
+      if (!takenStarted) refreshTaken();
+      return () => takenSubs.delete(f);
+    },
+    () => takenState,
+    () => null,
+  );
 }

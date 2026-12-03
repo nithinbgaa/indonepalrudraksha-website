@@ -3,8 +3,8 @@ import { SiteHeader } from "@/components/layout/header";
 import { SiteFooter } from "@/components/layout/footer";
 import { ThankYou } from "./thank-you";
 
-// A payment gateway button (consultation.razorpayButtonId) redirects here after payment. Without one, the page
-// only thanks the visitor and points them to WhatsApp.
+// The booking card sends the visitor here after an online payment (?no=CB-…&paid=1). The conversion is counted on
+// the booking card, so this page only confirms the booking and offers WhatsApp.
 export const metadata: Metadata = {
   title: "Thank you",
   robots: { index: false, follow: false },

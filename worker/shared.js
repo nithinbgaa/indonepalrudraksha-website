@@ -1,0 +1,82 @@
+// Helpers shared by the bead checkout (checkout.js) and consultation booking (consult.js).
+
+export const json = (data, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+
+export const str = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+export const enabled = (env) => Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET);
+
+export async function hmacHex(secret, message) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Constant-time comparison of two strings. */
+export function sameText(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || !a || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+const IST = 330 * 60000;
+/** IST calendar date, YYYY-MM-DD. */
+export const istDay = (d = new Date()) => new Date(d.getTime() + IST).toISOString().slice(0, 10);
+/** YYMMDD in IST, for order and booking numbers. */
+export const istStamp = (d = new Date()) => istDay(d).slice(2).replaceAll("-", "");
+/** Minutes since midnight, IST. */
+export const istMinutes = (d = new Date()) => {
+  const t = new Date(d.getTime() + IST);
+  return t.getUTCHours() * 60 + t.getUTCMinutes();
+};
+
+/** Indian mobile: 10 digits starting 6–9, after removing spaces, dashes and a +91 / 91 / 0 prefix. */
+export const cleanPhone = (v) =>
+  str(v, 20)
+    .replace(/[\s-]/g, "")
+    .replace(/^(\+91|91|0)(?=\d{10}$)/, "");
+export const phoneOk = (p) => /^[6-9]\d{9}$/.test(p);
+export const emailOk = (e) => !e || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+
+/** Delivery charges and consultation settings, built from src/data/site.ts (/shop-config.json). */
+export async function shopConfig(request, env) {
+  const r = await env.ASSETS.fetch(new URL("/shop-config.json", request.url));
+  if (!r.ok) throw new Error("Shop settings missing");
+  return r.json();
+}
+
+/** Creates a Razorpay order; returns its id, or null if Razorpay refused. */
+export async function razorpayOrder(env, amount, receipt, notes) {
+  const api = env.RAZORPAY_API || "https://api.razorpay.com";
+  const rz = await fetch(`${api}/v1/orders`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: "Basic " + btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`),
+    },
+    body: JSON.stringify({ amount, currency: "INR", receipt, notes }),
+  });
+  const body = await rz.json().catch(() => ({}));
+  return rz.ok && body.id ? body.id : null;
+}
+
+/** Reads a small JSON request body; null if it is too large or not JSON. */
+export async function readJson(request, max = 8000) {
+  const raw = await request.text();
+  if (raw.length > max) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}

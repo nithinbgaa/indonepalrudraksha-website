@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { consultation, site } from "@/data/site";
-import { inr } from "@/lib/format";
 import { TextPage } from "@/components/layout/text-page";
 
 export const metadata: Metadata = {
@@ -12,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function Refunds() {
   return (
-    <TextPage eyebrow="Help" title="Cancellation and refunds" updated="29 November 2026">
+    <TextPage eyebrow="Help" title="Cancellation and refunds" updated="3 December 2026">
       <h2>Orders</h2>
       <ul>
         <li>
@@ -23,11 +22,13 @@ export default function Refunds() {
         </li>
         <li>If an item you paid for turns out to be unavailable, we offer an alternative or refund you in full.</li>
       </ul>
-      <h2>Horoscope consultations ({inr(consultation.fee)})</h2>
+      <h2>Horoscope consultations</h2>
       <ul>
         <li>
-          Your chosen time is a preference. We confirm it on WhatsApp within {consultation.confirmWithinHours} hours. If
-          it is no longer free, we offer another time; if none suits you, we refund the full {inr(consultation.fee)}.
+          A slot booked and paid for on this website is reserved for you, and we send the call details on WhatsApp
+          within {consultation.confirmWithinHours} hours. A time requested on WhatsApp is a preference until we confirm
+          it. If we ever cannot hold your slot, we offer another time; if none suits you, we refund the full fee you
+          paid.
         </li>
         <li>To reschedule, message us on WhatsApp at least {consultation.rescheduleHours} hours before your slot.</li>
         <li>

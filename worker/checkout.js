@@ -4,25 +4,33 @@
 //                                   methods the Razorpay account has (Razorpay's Methods API, cached for an hour)
 //   POST /api/order                 cart + delivery details → our order + a Razorpay order to pay
 //   POST /api/order/verify          checks the payment signature after Razorpay's checkout closes
+//                                   (bead orders and consultation bookings alike)
 //   POST /api/razorpay/webhook      Razorpay's server-to-server notice (backup if the browser closes early)
-//   GET  /api/orders?key=…          orders for the private /stats/ page
 //
-// Prices never come from the browser: they are read from /prices.json, which the site build makes from
-// src/data/beads.ts. Delivery is free within India, so the amount is the sum of the items.
+// Prices never come from the browser: bead prices from /prices.json (built from src/data/beads.ts), delivery by
+// state from /shop-config.json (src/data/site.ts → shipping). Consultation bookings: see consult.js.
 // Secrets (Cloudflare → Worker → Settings → Variables and Secrets): RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET,
 // RAZORPAY_WEBHOOK_SECRET. Optional RAZORPAY_API overrides https://api.razorpay.com (local tests only).
+
+import {
+  cleanPhone,
+  emailOk,
+  enabled,
+  hmacHex,
+  istStamp,
+  json,
+  phoneOk,
+  razorpayOrder,
+  readJson,
+  sameText,
+  shopConfig,
+  str,
+} from "./shared.js";
+import { markBookingFailed, markBookingPaid } from "./consult.js";
 
 const MAX_QTY = 10;
 const MAX_LINES = 20;
 const SIZES = new Set(["normal", "collector"]);
-
-const json = (data, status = 200) =>
-  new Response(JSON.stringify(data), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
-  });
-const str = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
-const enabled = (env) => Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET);
 
 let ready = false;
 async function ensureTable(db) {
@@ -34,7 +42,7 @@ async function ensureTable(db) {
         order_no TEXT NOT NULL UNIQUE,     -- IR-YYMMDD-NNNN, shown to the customer
         created_at TEXT NOT NULL,          -- UTC ISO
         status TEXT NOT NULL,              -- created | paid | failed
-        amount INTEGER NOT NULL,           -- paise
+        amount INTEGER NOT NULL,           -- paise, items + delivery
         items TEXT NOT NULL,               -- JSON [{slug,title,size,qty,price}]
         name TEXT NOT NULL,
         phone TEXT NOT NULL,
@@ -46,43 +54,23 @@ async function ensureTable(db) {
         rzp_payment_id TEXT,
         paid_at TEXT,
         from_ad INTEGER NOT NULL DEFAULT 0,
-        webhook_at TEXT                    -- when Razorpay's webhook confirmed the payment
+        webhook_at TEXT,                   -- when Razorpay's webhook confirmed the payment
+        shipping INTEGER NOT NULL DEFAULT 0 -- delivery charge, paise
       )`,
     )
     .run();
-  // tables made before webhook_at existed
-  try {
-    await db.prepare("ALTER TABLE orders ADD COLUMN webhook_at TEXT").run();
-  } catch {
-    // column already there
+  // tables made before these columns existed
+  for (const col of ["webhook_at TEXT", "shipping INTEGER NOT NULL DEFAULT 0"]) {
+    try {
+      await db.prepare(`ALTER TABLE orders ADD COLUMN ${col}`).run();
+    } catch {
+      // column already there
+    }
   }
   ready = true;
 }
 
-async function hmacHex(secret, message) {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
-  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function sameText(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
-const istStamp = (d) => {
-  const t = new Date(d.getTime() + 330 * 60000).toISOString();
-  return t.slice(2, 4) + t.slice(5, 7) + t.slice(8, 10);
-};
-const newOrderNo = () => `IR-${istStamp(new Date())}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+const newOrderNo = () => `IR-${istStamp()}-${String(Math.floor(1000 + Math.random() * 9000))}`;
 
 async function priceList(request, env) {
   const r = await env.ASSETS.fetch(new URL("/prices.json", request.url));
@@ -90,13 +78,15 @@ async function priceList(request, env) {
   return r.json();
 }
 
+/** Delivery charge in rupees for a state (same rule as src/lib/pricing.ts). */
+export function shippingFee(cfg, state) {
+  return cfg.shipping.rates.find((r) => r.states.includes(state))?.fee ?? cfg.shipping.otherFee;
+}
+
 function checkCustomer(c) {
-  const phone = str(c?.phone, 20)
-    .replace(/[\s-]/g, "")
-    .replace(/^(\+91|91|0)(?=\d{10}$)/, "");
   const out = {
     name: str(c?.name, 80),
-    phone,
+    phone: cleanPhone(c?.phone),
     email: str(c?.email, 120),
     line1: str(c?.line1, 160),
     line2: str(c?.line2, 160),
@@ -107,8 +97,8 @@ function checkCustomer(c) {
   };
   const errors = [];
   if (out.name.length < 2) errors.push("name");
-  if (!/^[6-9]\d{9}$/.test(out.phone)) errors.push("phone");
-  if (out.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.email)) errors.push("email");
+  if (!phoneOk(out.phone)) errors.push("phone");
+  if (!emailOk(out.email)) errors.push("email");
   if (out.line1.length < 5) errors.push("line1");
   if (out.city.length < 2) errors.push("city");
   if (out.state.length < 2) errors.push("state");
@@ -119,16 +109,10 @@ function checkCustomer(c) {
 
 async function createOrder(request, env) {
   if (!enabled(env)) return json({ error: "Online payment is not switched on yet" }, 503);
-  const raw = await request.text();
-  if (raw.length > 8000) return json({ error: "Too large" }, 413);
-  let body;
-  try {
-    body = JSON.parse(raw);
-  } catch {
-    return json({ error: "Bad request" }, 400);
-  }
+  const body = await readJson(request);
+  if (!body) return json({ error: "Bad request" }, 400);
 
-  const prices = await priceList(request, env);
+  const [prices, cfg] = await Promise.all([priceList(request, env), shopConfig(request, env)]);
   const items = [];
   for (const l of Array.isArray(body.items) ? body.items.slice(0, MAX_LINES) : []) {
     const p = prices[l?.slug];
@@ -142,7 +126,8 @@ async function createOrder(request, env) {
   const { out: c, errors } = checkCustomer(body.customer);
   if (errors.length) return json({ error: "Please check the highlighted details", fields: errors }, 400);
 
-  const amount = items.reduce((s, i) => s + i.price * i.qty, 0) * 100; // paise
+  const shipping = shippingFee(cfg, c.state) * 100; // paise
+  const amount = items.reduce((s, i) => s + i.price * i.qty, 0) * 100 + shipping;
   const address = [c.line1, c.line2, c.city, c.state].filter(Boolean).join(", ");
   await ensureTable(env.DB);
 
@@ -151,8 +136,8 @@ async function createOrder(request, env) {
   for (let i = 0; i < 4 && !orderNo; i++) {
     const n = newOrderNo();
     const r = await env.DB.prepare(
-      `INSERT OR IGNORE INTO orders (order_no, created_at, status, amount, items, name, phone, email, address, pin, gstin, from_ad)
-       VALUES (?, ?, 'created', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR IGNORE INTO orders (order_no, created_at, status, amount, items, name, phone, email, address, pin, gstin, from_ad, shipping)
+       VALUES (?, ?, 'created', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
       .bind(
         n,
@@ -166,43 +151,32 @@ async function createOrder(request, env) {
         c.pin,
         c.gstin,
         body.fromAd ? 1 : 0,
+        shipping,
       )
       .run();
     if (r.meta.changes === 1) orderNo = n;
   }
   if (!orderNo) return json({ error: "Please try again" }, 500);
 
-  const api = env.RAZORPAY_API || "https://api.razorpay.com";
-  const rz = await fetch(`${api}/v1/orders`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: "Basic " + btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`),
-    },
-    body: JSON.stringify({
-      amount,
-      currency: "INR",
-      receipt: orderNo,
-      notes: { order_no: orderNo, phone: c.phone, pin: c.pin },
-    }),
-  });
-  const rzBody = await rz.json().catch(() => ({}));
-  if (!rz.ok || !rzBody.id) {
+  const rzpId = await razorpayOrder(env, amount, orderNo, { order_no: orderNo, phone: c.phone, pin: c.pin });
+  if (!rzpId) {
     await env.DB.prepare("UPDATE orders SET status = 'failed' WHERE order_no = ?").bind(orderNo).run();
     return json({ error: "Payment could not be started. Please try again or order on WhatsApp." }, 502);
   }
-  await env.DB.prepare("UPDATE orders SET rzp_order_id = ? WHERE order_no = ?").bind(rzBody.id, orderNo).run();
+  await env.DB.prepare("UPDATE orders SET rzp_order_id = ? WHERE order_no = ?").bind(rzpId, orderNo).run();
 
   return json({
     orderNo,
-    razorpayOrderId: rzBody.id,
+    razorpayOrderId: rzpId,
     amount,
+    shipping,
     keyId: env.RAZORPAY_KEY_ID,
     prefill: { name: c.name, email: c.email, contact: `+91${c.phone}` },
   });
 }
 
-async function markPaid(env, rzpOrderId, paymentId, viaWebhook = false) {
+/** Marks a bead order paid; returns its order number, or null if no bead order has this Razorpay order id. */
+async function markOrderPaid(env, rzpOrderId, paymentId, viaWebhook) {
   await ensureTable(env.DB);
   const now = new Date().toISOString();
   await env.DB.prepare(
@@ -215,14 +189,18 @@ async function markPaid(env, rzpOrderId, paymentId, viaWebhook = false) {
   return env.DB.prepare("SELECT order_no FROM orders WHERE rzp_order_id = ?").bind(rzpOrderId).first("order_no");
 }
 
+/** Bead order or consultation booking, whichever this Razorpay order belongs to. */
+async function markPaid(env, rzpOrderId, paymentId, viaWebhook = false) {
+  return (
+    (await markOrderPaid(env, rzpOrderId, paymentId, viaWebhook)) ||
+    (await markBookingPaid(env, rzpOrderId, paymentId, viaWebhook))
+  );
+}
+
 async function verifyPayment(request, env) {
   if (!enabled(env)) return json({ error: "Online payment is not switched on" }, 503);
-  let b;
-  try {
-    b = await request.json();
-  } catch {
-    return json({ error: "Bad request" }, 400);
-  }
+  const b = await readJson(request, 2000);
+  if (!b) return json({ error: "Bad request" }, 400);
   const orderId = str(b.razorpay_order_id, 64);
   const paymentId = str(b.razorpay_payment_id, 64);
   const signature = str(b.razorpay_signature, 128);
@@ -252,6 +230,7 @@ async function webhook(request, env) {
     await env.DB.prepare("UPDATE orders SET status = 'failed' WHERE rzp_order_id = ? AND status <> 'paid'")
       .bind(payment.order_id)
       .run();
+    await markBookingFailed(env, payment.order_id);
   }
   return new Response(null, { status: 200 });
 }
@@ -259,7 +238,7 @@ async function webhook(request, env) {
 export async function listOrders(env, since) {
   await ensureTable(env.DB);
   const r = await env.DB.prepare(
-    `SELECT order_no, created_at, status, amount, items, name, phone, email, address, pin, gstin, rzp_payment_id, paid_at, from_ad, webhook_at
+    `SELECT order_no, created_at, status, amount, shipping, items, name, phone, email, address, pin, gstin, rzp_payment_id, paid_at, from_ad, webhook_at
      FROM orders WHERE created_at >= ? ORDER BY id DESC LIMIT 300`,
   )
     .bind(since)

@@ -13,6 +13,7 @@ import { trackConversion } from "@/lib/ads";
 import { sizeLabel } from "@/data/beads";
 import { site } from "@/data/site";
 import { inr, plural, whatsappLink } from "@/lib/format";
+import { shippingFee } from "@/lib/pricing";
 import { WhatsAppIcon } from "@/components/ui/icons";
 
 type Fields = "name" | "phone" | "email" | "line1" | "line2" | "city" | "state" | "pin" | "gstin";
@@ -114,11 +115,13 @@ export function CheckoutView() {
 
   // Offer only what the Razorpay account has switched on (all four if Razorpay couldn't be asked). EMI also needs
   // the order to reach the smallest EMI amount.
+  const delivery = shippingFee(v.state); // rupees, null until a state is chosen
+  const total = cart.total + (delivery ?? 0);
   const m = checkout?.methods;
   const emiMin = m?.emiMin ?? 0;
   const options = METHODS.map((x) => {
     const on = m ? m[x.id] : true;
-    const tooSmall = x.id === "emi" && emiMin > 0 && cart.total * 100 < emiMin;
+    const tooSmall = x.id === "emi" && emiMin > 0 && total * 100 < emiMin;
     return { ...x, on, ok: on && !tooSmall, tooSmall };
   }).filter((x) => x.on);
   const chosen = options.find((x) => x.id === method && x.ok) ?? options.find((x) => x.ok);
@@ -199,7 +202,7 @@ export function CheckoutView() {
     [
       "Namaste! I'd like to order:",
       ...cart.lines.map((l) => `• ${l.bead.title} (${sizeLabel[l.size]}) × ${l.qty} = ${inr(l.price * l.qty)}`),
-      `Total: ${inr(cart.total)}`,
+      `Subtotal: ${inr(cart.total)} (delivery as per state)`,
     ].join("\n"),
   );
 
@@ -292,8 +295,8 @@ export function CheckoutView() {
           {busy
             ? "Opening secure payment…"
             : chosen
-              ? `Pay ${inr(cart.total)} ${PAY_WORD[chosen.id]}`
-              : `Pay ${inr(cart.total)} securely`}
+              ? `Pay ${inr(total)} ${PAY_WORD[chosen.id]}`
+              : `Pay ${inr(total)} securely`}
         </button>
         {checkout && !checkout.enabled && (
           <p className="m-0 text-[15px] text-muted">
@@ -327,12 +330,12 @@ export function CheckoutView() {
           ))}
         </ul>
         <div className="flex justify-between border-t border-hairline pt-3 text-[15px] text-body">
-          <span>Delivery in India</span>
-          <span className="text-heading">Free</span>
+          <span>Delivery{v.state ? ` to ${v.state}` : ""}</span>
+          <span className="text-heading">{delivery == null ? "Choose your state" : inr(delivery)}</span>
         </div>
         <div className="flex items-baseline justify-between">
           <span className="text-body">Total (incl. GST)</span>
-          <span className="font-display text-[26px] text-heading">{inr(cart.total)}</span>
+          <span className="font-display text-[26px] text-heading">{inr(total)}</span>
         </div>
         <p className="m-0 text-[13px] text-muted">
           Delivering outside India?{" "}

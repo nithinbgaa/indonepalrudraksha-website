@@ -17,11 +17,13 @@ export function OrderDone() {
       {no && <span className="text-sm tracking-[0.12em] text-chalk">Order no. {no}</span>}
       <p className="m-0 text-body">
         {paid
-          ? "Thank you. We dispatch within 2 working days and delivery in India is free. Razorpay has sent your payment receipt by email or SMS."
+          ? "Thank you. We dispatch within 2 working days. Razorpay has sent your payment receipt by email or SMS."
           : "If money was taken from your account, your order is safe: we confirm it as soon as Razorpay tells us. If not, you can try again from your cart."}
       </p>
       <a
-        href={whatsappLink(`Namaste! I've placed order ${no || ""} on the website. Please share the delivery updates here.`)}
+        href={whatsappLink(
+          `Namaste! I've placed order ${no || ""} on the website. Please share the delivery updates here.`,
+        )}
         target="_blank"
         rel="noopener"
         data-conversion="none"
