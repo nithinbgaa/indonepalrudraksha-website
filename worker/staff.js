@@ -1,7 +1,8 @@
 // The team's page (/staff/): paid orders to ship and consultations to hold, with their own password (STAFF_KEY;
 // the owner's STATS_KEY works too). Click and ad numbers stay on /stats/, which needs STATS_KEY.
 //
-//   GET  /api/staff?key=…            paid orders (last 60 days) and paid consultations (from 7 days ago)
+//   GET  /api/staff?key=…&day=…      one day's paid orders and consultations (live only, never test ones),
+//                                   plus earlier orders not yet shipped
 //   POST /api/staff/order             { key, orderNo, shipped, tracking }  mark an order shipped (or undo)
 //   POST /api/staff/booking           { key, bookingNo, done }             mark a consultation done (or undo)
 // Slot blocking: /api/slots/block in consult.js accepts the staff key too.
@@ -12,26 +13,42 @@ import { istDay, json, MAIL_TO, notify, readJson, staffKeyOk, str } from "./shar
 
 const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const ORDER_COLS =
+  "order_no, paid_at, amount, shipping, items, name, phone, email, address, pin, gstin, rzp_payment_id, shipped_at, tracking";
+
+/** One day's live (not test) orders, by IST payment date, and consultations, by consultation date. Also live orders
+ *  paid before that day and not yet shipped, so nothing is missed. ?day=YYYY-MM-DD, default today (IST). */
 async function overview(url, env) {
   if (!env.STAFF_KEY && !env.STATS_KEY) return json({ error: "STAFF_KEY is not set in Cloudflare" }, 503);
   if (!staffKeyOk(env, url.searchParams.get("key"))) return json({ error: "Wrong password" }, 401);
   await Promise.all([ensureOrders(env.DB), ensureBookings(env.DB)]);
   const today = istDay();
-  const [orders, bookings] = await Promise.all([
+  const q = url.searchParams.get("day") || "";
+  const day = DAY_RE.test(q) ? q : today;
+  const paidDay = "date(paid_at, '+330 minutes')"; // paid_at is UTC; IST is UTC+5:30
+  const [orders, pending, bookings] = await Promise.all([
     env.DB.prepare(
-      `SELECT order_no, paid_at, amount, shipping, items, name, phone, email, address, pin, gstin, rzp_payment_id, mode, shipped_at, tracking
-       FROM orders WHERE status = 'paid' AND paid_at >= ? ORDER BY paid_at DESC LIMIT 300`,
+      `SELECT ${ORDER_COLS} FROM orders
+       WHERE status = 'paid' AND mode = 'live' AND ${paidDay} = ? ORDER BY paid_at DESC LIMIT 300`,
     )
-      .bind(new Date(Date.now() - 60 * 86400000).toISOString())
+      .bind(day)
       .all(),
     env.DB.prepare(
-      `SELECT booking_no, paid_at, day, slot, amount, name, phone, email, dob, tob, pob, notes, rzp_payment_id, mode, done_at
-       FROM bookings WHERE status = 'paid' AND day >= ? ORDER BY day, slot LIMIT 300`,
+      `SELECT ${ORDER_COLS} FROM orders
+       WHERE status = 'paid' AND mode = 'live' AND shipped_at IS NULL AND ${paidDay} < ? AND ${paidDay} >= ?
+       ORDER BY paid_at LIMIT 100`,
     )
-      .bind(addDays(today, -7))
+      .bind(day, addDays(day, -60))
+      .all(),
+    env.DB.prepare(
+      `SELECT booking_no, paid_at, day, slot, amount, name, phone, email, dob, tob, pob, notes, rzp_payment_id, done_at
+       FROM bookings WHERE status = 'paid' AND mode = 'live' AND day = ? ORDER BY slot LIMIT 50`,
+    )
+      .bind(day)
       .all(),
   ]);
-  return json({ today, orders: orders.results, bookings: bookings.results });
+  return json({ today, day, orders: orders.results, pending: pending.results, bookings: bookings.results });
 }
 
 async function markOrder(request, env) {
@@ -40,7 +57,7 @@ async function markOrder(request, env) {
   if (!staffKeyOk(env, b.key)) return json({ error: "Wrong password" }, 401);
   await ensureOrders(env.DB);
   const r = await env.DB.prepare(
-    "UPDATE orders SET shipped_at = ?, tracking = ? WHERE order_no = ? AND status = 'paid'",
+    "UPDATE orders SET shipped_at = ?, tracking = ? WHERE order_no = ? AND status = 'paid' AND mode = 'live'",
   )
     .bind(b.shipped ? new Date().toISOString() : null, b.shipped ? str(b.tracking, 120) : null, str(b.orderNo, 20))
     .run();
@@ -52,7 +69,9 @@ async function markBooking(request, env) {
   if (!b) return json({ error: "Bad request" }, 400);
   if (!staffKeyOk(env, b.key)) return json({ error: "Wrong password" }, 401);
   await ensureBookings(env.DB);
-  const r = await env.DB.prepare("UPDATE bookings SET done_at = ? WHERE booking_no = ? AND status = 'paid'")
+  const r = await env.DB.prepare(
+    "UPDATE bookings SET done_at = ? WHERE booking_no = ? AND status = 'paid' AND mode = 'live'",
+  )
     .bind(b.done ? new Date().toISOString() : null, str(b.bookingNo, 20))
     .run();
   return r.meta.changes === 1 ? json({ ok: true }) : json({ error: "Booking not found" }, 404);

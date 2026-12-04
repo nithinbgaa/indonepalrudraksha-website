@@ -19,7 +19,17 @@ const STATUS: Record<string, string> = { paid: "Paid", created: "Not paid" };
 const dayLabel = (key: string) => dayName(new Date(`${key}T00:00:00Z`));
 
 /** Consultation list and slot blocking (/stats/); with slotsOnly, just the slot blocking (/staff/). */
-export function Consultations({ k, nonce, slotsOnly = false }: { k: string; nonce: number; slotsOnly?: boolean }) {
+export function Consultations({
+  k,
+  nonce,
+  slotsOnly = false,
+  forDay,
+}: {
+  k: string;
+  nonce: number;
+  slotsOnly?: boolean;
+  forDay?: string; // set by /staff/'s date picker; hides this section's own day list
+}) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [day, setDay] = useState("");
@@ -68,7 +78,8 @@ export function Consultations({ k, nonce, slotsOnly = false }: { k: string; nonc
 
   const today = data.today || dayKey(istToday());
   const choices = Array.from({ length: (consultation.weeksAhead + 1) * 7 }, (_, i) => dayKey(addDays(istToday(), i)));
-  const cur = day || today;
+  const cur = forDay || day || today;
+  const past = cur < today;
   const upcoming = data.bookings.filter((b) => String(b.day) >= today);
   const paidUpcoming = upcoming.filter((b) => b.status === "paid" && b.mode !== "test");
   const paidAll = data.bookings.filter((b) => b.status === "paid" && b.mode !== "test");
@@ -157,68 +168,77 @@ export function Consultations({ k, nonce, slotsOnly = false }: { k: string; nonc
           When someone books by phone or WhatsApp, block their slot here so the website stops offering it. Blocked slots
           count as booked on the website.
         </p>
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-          <label className="flex flex-col gap-1.5 text-[14px] text-muted">
-            Day
-            <select
-              value={cur}
-              onChange={(e) => setDay(e.target.value)}
-              className="min-h-12 rounded-xl border border-edge bg-ground px-3 text-base text-heading"
-            >
-              {choices.map((d) => (
-                <option key={d} value={d}>
-                  {dayLabel(d)}
-                  {d === today ? " (today)" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-1 flex-col gap-1.5 text-[14px] text-muted">
-            Note for a new block
-            <input
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              maxLength={120}
-              className="min-h-12 rounded-xl border border-edge bg-ground px-3 text-base text-heading"
-            />
-          </label>
-        </div>
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {consultation.slots.map((slot) => {
-            const paid = data.bookings.find(
-              (b) => b.day === cur && Number(b.slot) === slot && b.status === "paid" && b.mode !== "test",
-            );
-            const blocked = data.blocks.find((b) => b.day === cur && b.slot === slot);
-            const id = `${cur}:${slot}`;
-            return (
-              <li
-                key={slot}
-                className="flex flex-col gap-2 rounded-xl border border-hairline px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <span className="text-heading">
-                  {slotLabel(slot)}{" "}
-                  <span className="text-[14px] text-muted">
-                    {paid ? `· Paid online: ${paid.name}` : blocked ? `· Blocked: ${blocked.note}` : "· Free"}
-                  </span>
-                </span>
-                {!paid && (
-                  <button
-                    type="button"
-                    disabled={busy === id}
-                    onClick={() => void block(cur, slot, !blocked)}
-                    className={`min-h-11 rounded-full px-4 text-[15px] disabled:opacity-50 ${
-                      blocked
-                        ? "border border-chalk bg-transparent text-heading"
-                        : "border-0 bg-saffron font-semibold text-on-saffron"
-                    }`}
+        {forDay && <p className="m-0 mb-3 text-heading">{dayLabel(cur)}</p>}
+        {past ? (
+          <p className="m-0 text-muted">This day has passed, so there is nothing to block.</p>
+        ) : (
+          <>
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+              {!forDay && (
+                <label className="flex flex-col gap-1.5 text-[14px] text-muted">
+                  Day
+                  <select
+                    value={cur}
+                    onChange={(e) => setDay(e.target.value)}
+                    className="min-h-12 rounded-xl border border-edge bg-ground px-3 text-base text-heading"
                   >
-                    {busy === id ? "…" : blocked ? "Free this slot" : "Block this slot"}
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                    {choices.map((d) => (
+                      <option key={d} value={d}>
+                        {dayLabel(d)}
+                        {d === today ? " (today)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <label className="flex flex-1 flex-col gap-1.5 text-[14px] text-muted">
+                Note for a new block
+                <input
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  maxLength={120}
+                  className="min-h-12 rounded-xl border border-edge bg-ground px-3 text-base text-heading"
+                />
+              </label>
+            </div>
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {consultation.slots.map((slot) => {
+                const paid = data.bookings.find(
+                  (b) => b.day === cur && Number(b.slot) === slot && b.status === "paid" && b.mode !== "test",
+                );
+                const blocked = data.blocks.find((b) => b.day === cur && b.slot === slot);
+                const id = `${cur}:${slot}`;
+                return (
+                  <li
+                    key={slot}
+                    className="flex flex-col gap-2 rounded-xl border border-hairline px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <span className="text-heading">
+                      {slotLabel(slot)}{" "}
+                      <span className="text-[14px] text-muted">
+                        {paid ? `· Paid online: ${paid.name}` : blocked ? `· Blocked: ${blocked.note}` : "· Free"}
+                      </span>
+                    </span>
+                    {!paid && (
+                      <button
+                        type="button"
+                        disabled={busy === id}
+                        onClick={() => void block(cur, slot, !blocked)}
+                        className={`min-h-11 rounded-full px-4 text-[15px] disabled:opacity-50 ${
+                          blocked
+                            ? "border border-chalk bg-transparent text-heading"
+                            : "border-0 bg-saffron font-semibold text-on-saffron"
+                        }`}
+                      >
+                        {busy === id ? "…" : blocked ? "Free this slot" : "Block this slot"}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
         {error && <p className="m-0 mt-3 text-delete">{error}</p>}
       </section>
     </>

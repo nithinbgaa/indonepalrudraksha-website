@@ -6,12 +6,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { site } from "@/data/site";
 import { inr } from "@/lib/format";
-import { dayName, slotLabel } from "@/lib/slots";
+import { addDays, dayKey, dayName, slotLabel } from "@/lib/slots";
 import { Consultations } from "@/components/staff/consultations";
-import { PhoneIcon, WhatsAppIcon } from "@/components/ui/icons";
+import { ChevronLeft, ChevronRight, PhoneIcon, WhatsAppIcon } from "@/components/ui/icons";
 
 type Row = Record<string, string | number | null>;
-type Data = { today: string; orders: Row[]; bookings: Row[] };
+type Data = { today: string; day: string; orders: Row[]; pending: Row[]; bookings: Row[] };
 
 const KEY_STORE = "inr-staff-key";
 const card = "rounded-[18px] border border-[rgba(142,195,224,0.26)] bg-card p-4 sm:p-5";
@@ -53,12 +53,6 @@ function Contact({ r, text }: { r: Row; text: string }) {
   );
 }
 
-function Test({ r }: { r: Row }) {
-  return r.mode === "test" ? (
-    <span className="rounded-full border border-saffron px-2 text-[12px] text-saffron">TEST</span>
-  ) : null;
-}
-
 function OrderCard({ o, k, reload }: { o: Row; k: string; reload: () => void }) {
   const [tracking, setTracking] = useState(String(o.tracking || ""));
   const [busy, setBusy] = useState(false);
@@ -91,9 +85,7 @@ function OrderCard({ o, k, reload }: { o: Row; k: string; reload: () => void }) 
   return (
     <li className={`${card} flex flex-col gap-3 ${shipped ? "opacity-70" : ""}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="font-display text-[20px] text-heading">
-          {o.order_no} <Test r={o} />
-        </span>
+        <span className="font-display text-[20px] text-heading">{o.order_no}</span>
         <span className="text-[14px] text-muted">Paid {ist(o.paid_at)}</span>
       </div>
       <ul className="m-0 flex list-none flex-col gap-1 p-0 text-body">
@@ -173,7 +165,7 @@ function OrderCard({ o, k, reload }: { o: Row; k: string; reload: () => void }) 
   );
 }
 
-function BookingCard({ b, k, reload, past }: { b: Row; k: string; reload: () => void; past: boolean }) {
+function BookingCard({ b, k, reload }: { b: Row; k: string; reload: () => void }) {
   const [busy, setBusy] = useState(false);
   const done = Boolean(b.done_at);
   const mark = async (on: boolean) => {
@@ -190,11 +182,9 @@ function BookingCard({ b, k, reload, past }: { b: Row; k: string; reload: () => 
     }
   };
   return (
-    <li className={`${card} flex flex-col gap-3 ${done || past ? "opacity-70" : ""}`}>
+    <li className={`${card} flex flex-col gap-3 ${done ? "opacity-70" : ""}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="font-display text-[20px] text-heading">
-          {slotLabel(Number(b.slot))} <Test r={b} />
-        </span>
+        <span className="font-display text-[20px] text-heading">{slotLabel(Number(b.slot))}</span>
         <span className="text-[14px] text-muted">
           {b.booking_no} · {inr(Number(b.amount) / 100)}
         </span>
@@ -263,18 +253,21 @@ function TestEmail({ k }: { k: string }) {
   );
 }
 
+const shiftDay = (day: string, n: number) => dayKey(addDays(new Date(`${day}T00:00:00Z`), n));
+
 export function StaffView() {
   const [key, setKey] = useState("");
   const [input, setInput] = useState("");
+  const [day, setDay] = useState(""); // YYYY-MM-DD (IST); "" = today
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [nonce, setNonce] = useState(0);
-  const [showShipped, setShowShipped] = useState(false);
+  const [showPending, setShowPending] = useState(false);
 
-  const load = useCallback(async (k: string) => {
+  const load = useCallback(async (k: string, d: string) => {
     if (!k) return;
     try {
-      const r = await fetch(`/api/staff?key=${encodeURIComponent(k)}`, { cache: "no-store" });
+      const r = await fetch(`/api/staff?key=${encodeURIComponent(k)}${d ? `&day=${d}` : ""}`, { cache: "no-store" });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || `Error ${r.status}`);
       setData(j);
@@ -295,16 +288,16 @@ export function StaffView() {
     try {
       saved = localStorage.getItem(KEY_STORE) || "";
     } catch {}
-    const t = saved ? setTimeout(() => void load(saved), 0) : undefined;
+    const t = saved ? setTimeout(() => void load(saved, ""), 0) : undefined;
     return () => clearTimeout(t);
   }, [load]);
   useEffect(() => {
     if (!key) return;
     const i = setInterval(() => {
-      if (document.visibilityState === "visible") void load(key);
+      if (document.visibilityState === "visible") void load(key, day);
     }, 60000);
     return () => clearInterval(i);
-  }, [key, load]);
+  }, [key, day, load]);
 
   if (!data) {
     return (
@@ -312,7 +305,7 @@ export function StaffView() {
         className={`${card} flex flex-col gap-3`}
         onSubmit={(e) => {
           e.preventDefault();
-          void load(input);
+          void load(input, "");
         }}
       >
         <label className="flex flex-col gap-1.5 text-[14px] text-muted">
@@ -337,107 +330,133 @@ export function StaffView() {
     );
   }
 
-  const reload = () => void load(key);
+  const reload = () => void load(key, day);
+  const go = (d: string) => {
+    const next = d === data.today ? "" : d;
+    setDay(next);
+    setShowPending(false);
+    void load(key, next);
+  };
+  const isToday = data.day === data.today;
+  const label = `${isToday ? "Today · " : ""}${dayLabel(data.day)}`;
   const toShip = data.orders.filter((o) => !o.shipped_at);
   const shipped = data.orders.filter((o) => o.shipped_at);
-  const upcoming = data.bookings.filter((b) => String(b.day) >= data.today);
-  const earlier = data.bookings.filter((b) => String(b.day) < data.today && !b.done_at);
-  const byDay = new Map<string, Row[]>();
-  for (const b of upcoming) byDay.set(String(b.day), [...(byDay.get(String(b.day)) ?? []), b]);
-  const todayCount = byDay.get(data.today)?.length ?? 0;
+  const navBtn =
+    "flex size-12 flex-none items-center justify-center rounded-full border border-edge bg-transparent text-heading";
 
   return (
     <div className="flex flex-col gap-8">
-      <nav className="flex flex-wrap gap-2 text-[15px]">
-        <a href="#ship" className={`${pill} border border-edge text-heading`}>
-          To ship · {toShip.length}
-        </a>
-        <a href="#consultations" className={`${pill} border border-edge text-heading`}>
-          Consultations today · {todayCount}
-        </a>
-        <a href="#slots" className={`${pill} border border-edge text-heading`}>
-          Block a slot
-        </a>
-        <button
-          type="button"
-          onClick={() => {
-            try {
-              localStorage.removeItem(KEY_STORE);
-            } catch {}
-            setData(null);
-            setKey("");
-            setInput("");
-          }}
-          className={`${pill} border-0 bg-transparent text-muted`}
-        >
-          Sign out
-        </button>
-      </nav>
+      <div className={`${card} flex flex-col gap-3`}>
+        <div className="flex items-end gap-2">
+          <button type="button" aria-label="Previous day" onClick={() => go(shiftDay(data.day, -1))} className={navBtn}>
+            <ChevronLeft size={18} />
+          </button>
+          <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-[14px] text-muted">
+            Date
+            <input
+              type="date"
+              value={data.day}
+              max={shiftDay(data.today, 60)}
+              onChange={(e) => e.target.value && go(e.target.value)}
+              className="min-h-12 w-full rounded-xl border border-edge bg-ground px-3 text-base text-heading"
+            />
+          </label>
+          <button type="button" aria-label="Next day" onClick={() => go(shiftDay(data.day, 1))} className={navBtn}>
+            <ChevronRight size={18} />
+          </button>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-display text-[20px] text-heading">{label}</span>
+          <div className="flex flex-wrap gap-2">
+            {!isToday && (
+              <button
+                type="button"
+                onClick={() => go(data.today)}
+                className={`${pill} border border-chalk bg-transparent text-heading`}
+              >
+                Back to today
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  localStorage.removeItem(KEY_STORE);
+                } catch {}
+                setData(null);
+                setKey("");
+                setInput("");
+                setDay("");
+              }}
+              className={`${pill} border-0 bg-transparent text-muted`}
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+        <span className="text-[15px] text-body">
+          {data.orders.length} {data.orders.length === 1 ? "order" : "orders"} ({toShip.length} to ship) ·{" "}
+          {data.bookings.length} {data.bookings.length === 1 ? "consultation" : "consultations"}
+        </span>
+      </div>
       {error && <p className="m-0 text-delete">{error}</p>}
 
+      {data.pending.length > 0 && (
+        <section className="flex flex-col gap-3 rounded-[18px] border border-saffron p-4">
+          <span className="text-heading">
+            ⚠ {data.pending.length} {data.pending.length === 1 ? "order" : "orders"} from earlier days not shipped yet
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowPending(!showPending)}
+            className={`${pill} self-start border border-saffron bg-transparent text-saffron`}
+          >
+            {showPending ? "Hide" : "Show"}
+          </button>
+          {showPending && (
+            <ul className="m-0 flex list-none flex-col gap-3 p-0">
+              {data.pending.map((o) => (
+                <OrderCard key={String(o.order_no)} o={o} k={key} reload={reload} />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
       <section id="ship" className="flex scroll-mt-24 flex-col gap-3">
-        <h2 className="m-0 font-display text-[26px] font-normal text-heading">Orders to ship</h2>
-        {toShip.length === 0 ? (
+        <h2 className="m-0 font-display text-[26px] font-normal text-heading">
+          Orders paid {isToday ? "today" : "this day"}
+        </h2>
+        {data.orders.length === 0 ? (
           <p className="m-0 text-muted">
-            Nothing to ship. New paid orders appear here (the page refreshes every minute).
+            No orders{" "}
+            {isToday ? "yet today. New paid orders appear here (the page refreshes every minute)." : "on this day."}
           </p>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
-            {toShip.map((o) => (
+            {[...toShip, ...shipped].map((o) => (
               <OrderCard key={String(o.order_no)} o={o} k={key} reload={reload} />
             ))}
           </ul>
         )}
-        {shipped.length > 0 && (
-          <>
-            <button
-              type="button"
-              onClick={() => setShowShipped(!showShipped)}
-              className={`${pill} self-start border border-edge bg-transparent text-muted`}
-            >
-              {showShipped ? "Hide" : "Show"} shipped orders ({shipped.length})
-            </button>
-            {showShipped && (
-              <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                {shipped.map((o) => (
-                  <OrderCard key={String(o.order_no)} o={o} k={key} reload={reload} />
-                ))}
-              </ul>
-            )}
-          </>
-        )}
       </section>
 
       <section id="consultations" className="flex scroll-mt-24 flex-col gap-3">
-        <h2 className="m-0 font-display text-[26px] font-normal text-heading">Consultations</h2>
-        {upcoming.length === 0 && earlier.length === 0 ? (
-          <p className="m-0 text-muted">No paid consultations coming up.</p>
-        ) : null}
-        {[...byDay.entries()].map(([day, rows]) => (
-          <div key={day} className="flex flex-col gap-3">
-            <h3 className="m-0 text-[15px] tracking-[0.18em] text-saffron uppercase">
-              {day === data.today ? `Today · ${dayLabel(day)}` : dayLabel(day)}
-            </h3>
-            <ul className="m-0 flex list-none flex-col gap-3 p-0">
-              {rows.map((b) => (
-                <BookingCard key={String(b.booking_no)} b={b} k={key} reload={reload} past={false} />
-              ))}
-            </ul>
-          </div>
-        ))}
-        {earlier.length > 0 && (
-          <div className="flex flex-col gap-3">
-            <h3 className="m-0 text-[15px] tracking-[0.18em] text-muted uppercase">Earlier, not marked done</h3>
-            <ul className="m-0 flex list-none flex-col gap-3 p-0">
-              {earlier.map((b) => (
-                <BookingCard key={String(b.booking_no)} b={b} k={key} reload={reload} past />
-              ))}
-            </ul>
-          </div>
+        <h2 className="m-0 font-display text-[26px] font-normal text-heading">
+          Consultations {isToday ? "today" : "this day"}
+        </h2>
+        {data.bookings.length === 0 ? (
+          <p className="m-0 text-muted">No paid consultations on this day.</p>
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+            {data.bookings.map((b) => (
+              <BookingCard key={String(b.booking_no)} b={b} k={key} reload={reload} />
+            ))}
+          </ul>
         )}
       </section>
 
-      <Consultations k={key} nonce={nonce} slotsOnly />
+      <Consultations k={key} nonce={nonce} slotsOnly forDay={data.day} />
 
       <TestEmail k={key} />
     </div>
