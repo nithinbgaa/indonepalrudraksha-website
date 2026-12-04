@@ -235,6 +235,34 @@ function BookingCard({ b, k, reload, past }: { b: Row; k: string; reload: () => 
   );
 }
 
+function TestEmail({ k }: { k: string }) {
+  const [msg, setMsg] = useState("");
+  const send = async () => {
+    setMsg("Sending…");
+    const r = await fetch("/api/staff/test-email", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ key: k }),
+    }).catch(() => null);
+    const j = await r?.json().catch(() => ({}));
+    setMsg(r?.ok ? `Sent to ${j.to}. Check that inbox (and spam).` : j?.error || "Could not send");
+  };
+  return (
+    <section className={`${card} flex flex-col items-start gap-2`}>
+      <h2 className="m-0 font-display text-[20px] font-normal text-heading">Email alerts</h2>
+      <p className="m-0 text-[15px] text-muted">Every paid order and consultation is also emailed to the team inbox.</p>
+      <button
+        type="button"
+        onClick={() => void send()}
+        className={`${pill} border border-chalk bg-transparent text-heading`}
+      >
+        Send a test email
+      </button>
+      {msg && <p className="m-0 text-[15px] text-body">{msg}</p>}
+    </section>
+  );
+}
+
 export function StaffView() {
   const [key, setKey] = useState("");
   const [input, setInput] = useState("");
@@ -410,6 +438,8 @@ export function StaffView() {
       </section>
 
       <Consultations k={key} nonce={nonce} slotsOnly />
+
+      <TestEmail k={key} />
     </div>
   );
 }

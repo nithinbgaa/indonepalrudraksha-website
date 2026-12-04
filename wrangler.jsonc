@@ -18,6 +18,9 @@
   },
   // Click log storage (Cloudflare → Storage & databases → D1). The stats key is a secret named STATS_KEY,
   // set in the dashboard (Worker → Settings → Variables and Secrets), never in this file.
+  // Email alerts for paid orders and consultations (worker/shared.js → notify). Sends from orders@indonepalrudraksha.com
+  // (Email Routing is on for that domain) only to this verified address.
+  "send_email": [{ "name": "MAILER", "destination_address": "info@indonepalrudrakshaorganisation.in" }],
   "d1_databases": [
     {
       "binding": "DB",

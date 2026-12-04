@@ -8,7 +8,7 @@
 
 import { ensureOrders } from "./checkout.js";
 import { ensureBookings } from "./consult.js";
-import { istDay, json, readJson, staffKeyOk, str } from "./shared.js";
+import { istDay, json, MAIL_TO, notify, readJson, staffKeyOk, str } from "./shared.js";
 
 const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
@@ -58,11 +58,25 @@ async function markBooking(request, env) {
   return r.meta.changes === 1 ? json({ ok: true }) : json({ error: "Booking not found" }, 404);
 }
 
+async function testEmail(request, env) {
+  const b = await readJson(request, 2000);
+  if (!b || !staffKeyOk(env, b.key)) return json({ error: "Wrong password" }, 401);
+  const sent = await notify(
+    env,
+    "Test alert from the website",
+    `This is a test of the order and consultation alerts from indonepalrudraksha.com.\nNew paid orders and bookings will arrive at ${MAIL_TO} like this.`,
+  );
+  return sent
+    ? json({ ok: true, to: MAIL_TO })
+    : json({ error: "Email could not be sent (check Email Routing in Cloudflare)" }, 502);
+}
+
 /** Returns a Response for staff routes, or null if the path isn't one of them. */
 export async function staffRoutes(request, env, url) {
   const p = url.pathname;
   if (p === "/api/staff" && request.method === "GET") return overview(url, env);
   if (p === "/api/staff/order" && request.method === "POST") return markOrder(request, env);
   if (p === "/api/staff/booking" && request.method === "POST") return markBooking(request, env);
+  if (p === "/api/staff/test-email" && request.method === "POST") return testEmail(request, env);
   return null;
 }
