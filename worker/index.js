@@ -11,6 +11,7 @@
 
 import { checkoutRoutes, listOrders } from "./checkout.js";
 import { consultRoutes } from "./consult.js";
+import { staffRoutes } from "./staff.js";
 
 const BUTTONS = new Set(["call", "whatsapp", "book"]);
 const clip = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
@@ -116,6 +117,8 @@ const worker = {
       if (checkout) return checkout;
       const consult = await consultRoutes(request, env, url);
       if (consult) return consult;
+      const staff = await staffRoutes(request, env, url);
+      if (staff) return staff;
     } catch (e) {
       return json({ error: String(e && e.message ? e.message : e) }, 500);
     }

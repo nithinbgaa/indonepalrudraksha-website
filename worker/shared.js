@@ -82,3 +82,54 @@ export async function readJson(request, max = 8000) {
     return null;
   }
 }
+
+/** The owner's key (/stats/) or the staff key (/staff/). */
+export const staffKeyOk = (env, key) =>
+  (Boolean(env.STATS_KEY) && sameText(key || "", env.STATS_KEY)) ||
+  (Boolean(env.STAFF_KEY) && sameText(key || "", env.STAFF_KEY));
+
+// ---- Email alerts to the team ----
+// Needs the MAILER binding in wrangler.jsonc (send_email, fixed destination info@…) and Email Routing switched on
+// for indonepalrudraksha.com in Cloudflare, with info@indonepalrudrakshaorganisation.in verified as a destination.
+// Without the binding nothing is sent; a failed send never stops an order or booking.
+export const MAIL_TO = "info@indonepalrudrakshaorganisation.in";
+const MAIL_FROM = "orders@indonepalrudraksha.com";
+
+const b64 = (s) => {
+  const bytes = new TextEncoder().encode(s);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+};
+
+export async function notify(env, subject, text) {
+  if (!env.MAILER) return false;
+  try {
+    await env.MAILER.send({ to: MAIL_TO, from: MAIL_FROM, subject, text });
+    return true;
+  } catch (first) {
+    // older runtime: raw MIME through EmailMessage
+    try {
+      const { EmailMessage } = await import("cloudflare:email");
+      const raw = [
+        `From: IndoNepal website <${MAIL_FROM}>`,
+        `To: ${MAIL_TO}`,
+        `Subject: =?UTF-8?B?${b64(subject)}?=`,
+        `Message-ID: <${crypto.randomUUID()}@indonepalrudraksha.com>`,
+        `Date: ${new Date().toUTCString()}`,
+        "MIME-Version: 1.0",
+        "Content-Type: text/plain; charset=UTF-8",
+        "Content-Transfer-Encoding: base64",
+        "",
+        b64(text).replace(/.{76}/g, "$&\r\n"),
+      ].join("\r\n");
+      await env.MAILER.send(new EmailMessage(MAIL_FROM, MAIL_TO, raw));
+      return true;
+    } catch (second) {
+      console.log("email alert failed", String(first), String(second));
+      return false;
+    }
+  }
+}
+
+export const rupees = (paise) => `Rs ${(Number(paise) / 100).toLocaleString("en-IN")}`;

@@ -18,7 +18,8 @@ const STATUS: Record<string, string> = { paid: "Paid", created: "Not paid" };
 
 const dayLabel = (key: string) => dayName(new Date(`${key}T00:00:00Z`));
 
-export function Consultations({ k, nonce }: { k: string; nonce: number }) {
+/** Consultation list and slot blocking (/stats/); with slotsOnly, just the slot blocking (/staff/). */
+export function Consultations({ k, nonce, slotsOnly = false }: { k: string; nonce: number; slotsOnly?: boolean }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [day, setDay] = useState("");
@@ -74,82 +75,84 @@ export function Consultations({ k, nonce }: { k: string; nonce: number }) {
 
   return (
     <>
-      <section className={card}>
-        <h2 className="m-0 mb-1 font-display text-[22px] font-normal text-heading">Consultations</h2>
-        <p className="m-0 mb-3 text-[15px] text-muted">
-          {paidUpcoming.length} paid and upcoming (test bookings not counted) · {paidAll.length} paid in the last 30
-          days · {inr(paidAll.reduce((s, b) => s + Number(b.amount) / 100, 0))}. &ldquo;Not paid&rdquo; means the
-          payment wasn&apos;t finished; the slot is free again after 15 minutes.
-        </p>
-        {data.bookings.length === 0 ? (
-          <p className="m-0 text-muted">No consultations booked online yet.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr>
-                  {[
-                    "Slot (IST)",
-                    "Status",
-                    "Customer",
-                    "Birth details",
-                    "Question",
-                    "Paid",
-                    "Booking no.",
-                    "Payment id",
-                    "Razorpay notice",
-                  ].map((h) => (
-                    <th key={h} className={th}>
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {data.bookings.map((b) => (
-                  <tr key={String(b.booking_no)} className={String(b.day) < today ? "opacity-60" : ""}>
-                    <td className={`${td} whitespace-nowrap text-heading`}>
-                      {dayLabel(String(b.day))}
-                      <br />
-                      {slotLabel(Number(b.slot))}
-                    </td>
-                    <td className={`${td} ${b.status === "paid" ? "text-heading" : "text-muted"}`}>
-                      {STATUS[String(b.status)] ?? b.status}
-                      {b.mode === "test" && <span className="block text-[12px] text-saffron">Test</span>}
-                    </td>
-                    <td className={`${td} min-w-[150px]`}>
-                      {b.name}
-                      <br />
-                      <a href={`tel:+91${b.phone}`} className="text-chalk">
-                        {b.phone}
-                      </a>
-                      {b.email ? (
-                        <>
-                          <br />
-                          {b.email}
-                        </>
-                      ) : null}
-                    </td>
-                    <td className={`${td} min-w-[170px]`}>
-                      {b.dob}, {b.tob || "time not known"}
-                      <br />
-                      {b.pob}
-                    </td>
-                    <td className={`${td} min-w-[160px]`}>{b.notes || "—"}</td>
-                    <td className={`${td} whitespace-nowrap`}>{inr(Number(b.amount) / 100)}</td>
-                    <td className={`${td} whitespace-nowrap`}>{b.booking_no}</td>
-                    <td className={`${td} whitespace-nowrap`}>{b.rzp_payment_id || "—"}</td>
-                    <td className={`${td} whitespace-nowrap`}>{b.webhook_at ? "✓ received" : "—"}</td>
+      {!slotsOnly && (
+        <section className={card}>
+          <h2 className="m-0 mb-1 font-display text-[22px] font-normal text-heading">Consultations</h2>
+          <p className="m-0 mb-3 text-[15px] text-muted">
+            {paidUpcoming.length} paid and upcoming (test bookings not counted) · {paidAll.length} paid in the last 30
+            days · {inr(paidAll.reduce((s, b) => s + Number(b.amount) / 100, 0))}. &ldquo;Not paid&rdquo; means the
+            payment wasn&apos;t finished; the slot is free again after 15 minutes.
+          </p>
+          {data.bookings.length === 0 ? (
+            <p className="m-0 text-muted">No consultations booked online yet.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr>
+                    {[
+                      "Slot (IST)",
+                      "Status",
+                      "Customer",
+                      "Birth details",
+                      "Question",
+                      "Paid",
+                      "Booking no.",
+                      "Payment id",
+                      "Razorpay notice",
+                    ].map((h) => (
+                      <th key={h} className={th}>
+                        {h}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+                </thead>
+                <tbody>
+                  {data.bookings.map((b) => (
+                    <tr key={String(b.booking_no)} className={String(b.day) < today ? "opacity-60" : ""}>
+                      <td className={`${td} whitespace-nowrap text-heading`}>
+                        {dayLabel(String(b.day))}
+                        <br />
+                        {slotLabel(Number(b.slot))}
+                      </td>
+                      <td className={`${td} ${b.status === "paid" ? "text-heading" : "text-muted"}`}>
+                        {STATUS[String(b.status)] ?? b.status}
+                        {b.mode === "test" && <span className="block text-[12px] text-saffron">Test</span>}
+                      </td>
+                      <td className={`${td} min-w-[150px]`}>
+                        {b.name}
+                        <br />
+                        <a href={`tel:+91${b.phone}`} className="text-chalk">
+                          {b.phone}
+                        </a>
+                        {b.email ? (
+                          <>
+                            <br />
+                            {b.email}
+                          </>
+                        ) : null}
+                      </td>
+                      <td className={`${td} min-w-[170px]`}>
+                        {b.dob}, {b.tob || "time not known"}
+                        <br />
+                        {b.pob}
+                      </td>
+                      <td className={`${td} min-w-[160px]`}>{b.notes || "—"}</td>
+                      <td className={`${td} whitespace-nowrap`}>{inr(Number(b.amount) / 100)}</td>
+                      <td className={`${td} whitespace-nowrap`}>{b.booking_no}</td>
+                      <td className={`${td} whitespace-nowrap`}>{b.rzp_payment_id || "—"}</td>
+                      <td className={`${td} whitespace-nowrap`}>{b.webhook_at ? "✓ received" : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
 
-      <section className={card}>
-        <h2 className="m-0 mb-1 font-display text-[22px] font-normal text-heading">Slots</h2>
+      <section className={card} id="slots">
+        <h2 className="m-0 mb-1 font-display text-[22px] font-normal text-heading">Block a slot</h2>
         <p className="m-0 mb-4 text-[15px] text-muted">
           When someone books by phone or WhatsApp, block their slot here so the website stops offering it. Blocked slots
           count as booked on the website.

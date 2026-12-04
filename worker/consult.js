@@ -16,12 +16,14 @@ import {
   istDay,
   istStamp,
   json,
+  notify,
   payMode,
+  rupees,
   phoneOk,
   razorpayOrder,
   readJson,
-  sameText,
   shopConfig,
+  staffKeyOk,
   str,
 } from "./shared.js";
 
@@ -30,7 +32,7 @@ const IST = 330 * 60000;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 let ready = false;
-async function ensureTables(db) {
+export async function ensureBookings(db) {
   if (ready) return;
   await db
     .prepare(
@@ -59,10 +61,12 @@ async function ensureTables(db) {
     )
     .run();
   // Bookings made before this column existed were all made with test keys (live keys came later).
-  try {
-    await db.prepare("ALTER TABLE bookings ADD COLUMN mode TEXT NOT NULL DEFAULT 'test'").run();
-  } catch {
-    // column already there
+  for (const col of ["mode TEXT NOT NULL DEFAULT 'test'", "done_at TEXT"]) {
+    try {
+      await db.prepare(`ALTER TABLE bookings ADD COLUMN ${col}`).run();
+    } catch {
+      // column already there
+    }
   }
   await db.prepare("CREATE INDEX IF NOT EXISTS bookings_day ON bookings(day, slot)").run();
   await db
@@ -91,7 +95,7 @@ const feeToday = (c) => (istDay() <= c.offerEnds ? c.fee : c.regularFee);
 /** {"2026-12-05": [660, 930], …}: slots that can't be booked (paid, being paid, or blocked). */
 /** Test bookings only take slots for testers, so real visitors never see them. */
 async function takenSlots(env, from, to, mode) {
-  await ensureTables(env.DB);
+  await ensureBookings(env.DB);
   const r = await env.DB.prepare(
     `SELECT day, slot FROM bookings
        WHERE day BETWEEN ?1 AND ?2 AND mode = ?4 AND (status = 'paid' OR (status = 'created' AND created_at > ?3))
@@ -227,36 +231,76 @@ async function createBooking(request, env) {
 
 /** Marks a consultation booking paid; returns its booking number, or null if none has this Razorpay order id. */
 export async function markBookingPaid(env, rzpOrderId, paymentId, viaWebhook = false) {
-  await ensureTables(env.DB);
+  await ensureBookings(env.DB);
   const now = new Date().toISOString();
-  await env.DB.prepare(
-    `UPDATE bookings SET status = 'paid', rzp_payment_id = ?, paid_at = COALESCE(paid_at, ?)${
-      viaWebhook ? ", webhook_at = COALESCE(webhook_at, ?)" : ""
-    } WHERE rzp_order_id = ?`,
+  const first = await env.DB.prepare(
+    "UPDATE bookings SET status = 'paid', rzp_payment_id = ?, paid_at = COALESCE(paid_at, ?) WHERE rzp_order_id = ? AND status <> 'paid'",
   )
-    .bind(...(viaWebhook ? [paymentId, now, now, rzpOrderId] : [paymentId, now, rzpOrderId]))
+    .bind(paymentId, now, rzpOrderId)
     .run();
-  return env.DB.prepare("SELECT booking_no FROM bookings WHERE rzp_order_id = ?").bind(rzpOrderId).first("booking_no");
+  if (viaWebhook)
+    await env.DB.prepare("UPDATE bookings SET webhook_at = COALESCE(webhook_at, ?) WHERE rzp_order_id = ?")
+      .bind(now, rzpOrderId)
+      .run();
+  const b = await env.DB.prepare("SELECT * FROM bookings WHERE rzp_order_id = ?").bind(rzpOrderId).first();
+  if (!b) return null;
+  if (first.meta.changes === 1) await bookingAlert(env, b);
+  return b.booking_no;
+}
+
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const clock = (m) => {
+  const h = Math.floor(m / 60);
+  return `${((h + 11) % 12) + 1}:${String(m % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+};
+export const slotText = (day, slot) => {
+  const d = new Date(`${day}T00:00:00Z`);
+  return `${WD[d.getUTCDay()]}, ${d.getUTCDate()} ${MO[d.getUTCMonth()]} · ${clock(slot)} – ${clock(slot + 30)} IST`;
+};
+
+async function bookingAlert(env, b) {
+  const subject = `${b.mode === "test" ? "[TEST] " : ""}New consultation ${slotText(b.day, b.slot)} · ${b.name}`;
+  const text = [
+    `A horoscope consultation has been booked and paid on the website.`,
+    ``,
+    `Slot: ${slotText(b.day, b.slot)}`,
+    `Booking no.: ${b.booking_no}`,
+    `Paid: ${rupees(b.amount)}`,
+    ``,
+    `Name: ${b.name}`,
+    `WhatsApp: +91 ${b.phone}`,
+    b.email ? `Email: ${b.email}` : null,
+    `Date of birth: ${b.dob}`,
+    `Time of birth: ${b.tob || "not known"}`,
+    `Place of birth: ${b.pob}`,
+    b.notes ? `Question: ${b.notes}` : null,
+    `Razorpay payment id: ${b.rzp_payment_id}`,
+    ``,
+    `Send the call details on WhatsApp within 12 hours. All bookings: https://indonepalrudraksha.com/staff/`,
+  ]
+    .filter((l) => l !== null)
+    .join("\n");
+  await notify(env, subject, text);
 }
 
 export async function markBookingFailed(env, rzpOrderId) {
-  await ensureTables(env.DB);
+  await ensureBookings(env.DB);
   await env.DB.prepare("UPDATE bookings SET status = 'failed' WHERE rzp_order_id = ? AND status <> 'paid'")
     .bind(rzpOrderId)
     .run();
 }
 
-const keyOk = (env, key) => Boolean(env.STATS_KEY) && sameText(key || "", env.STATS_KEY);
+const keyOk = staffKeyOk;
 
 async function listConsultations(url, env) {
-  if (!env.STATS_KEY) return json({ error: "STATS_KEY is not set in Cloudflare" }, 503);
   if (!keyOk(env, url.searchParams.get("key"))) return json({ error: "Wrong key" }, 401);
-  await ensureTables(env.DB);
+  await ensureBookings(env.DB);
   const today = istDay();
   const since = addDays(today, -30);
   const [bookings, blocks] = await Promise.all([
     env.DB.prepare(
-      `SELECT booking_no, created_at, status, day, slot, amount, name, phone, email, dob, tob, pob, notes, rzp_payment_id, paid_at, webhook_at, from_ad, mode
+      `SELECT booking_no, created_at, status, day, slot, amount, name, phone, email, dob, tob, pob, notes, rzp_payment_id, paid_at, webhook_at, from_ad, mode, done_at
        FROM bookings WHERE day >= ? AND status <> 'failed' ORDER BY day, slot, id LIMIT 500`,
     )
       .bind(since)
@@ -274,7 +318,7 @@ async function blockSlot(request, env) {
   const slot = Math.round(Number(b.slot));
   const cfg = await shopConfig(request, env);
   if (!DAY_RE.test(day) || !cfg.consultation.slots.includes(slot)) return json({ error: "Bad day or slot" }, 400);
-  await ensureTables(env.DB);
+  await ensureBookings(env.DB);
   if (b.block) {
     await env.DB.prepare(
       "INSERT INTO slot_blocks (day, slot, note, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(day, slot) DO UPDATE SET note = excluded.note",

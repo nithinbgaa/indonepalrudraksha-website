@@ -19,7 +19,9 @@ import {
   hmacHex,
   istStamp,
   json,
+  notify,
   payMode,
+  rupees,
   phoneOk,
   razorpayOrder,
   readJson,
@@ -34,7 +36,7 @@ const MAX_LINES = 20;
 const SIZES = new Set(["normal", "collector"]);
 
 let ready = false;
-async function ensureTable(db) {
+export async function ensureOrders(db) {
   if (ready) return;
   await db
     .prepare(
@@ -63,7 +65,13 @@ async function ensureTable(db) {
     .run();
   // tables made before these columns existed
   // (orders before `mode` existed were all made with test keys)
-  for (const col of ["webhook_at TEXT", "shipping INTEGER NOT NULL DEFAULT 0", "mode TEXT NOT NULL DEFAULT 'test'"]) {
+  for (const col of [
+    "webhook_at TEXT",
+    "shipping INTEGER NOT NULL DEFAULT 0",
+    "mode TEXT NOT NULL DEFAULT 'test'",
+    "shipped_at TEXT", // set on /staff/ when the parcel is sent
+    "tracking TEXT", // courier and tracking number, from /staff/
+  ]) {
     try {
       await db.prepare(`ALTER TABLE orders ADD COLUMN ${col}`).run();
     } catch {
@@ -132,7 +140,7 @@ async function createOrder(request, env) {
   const shipping = shippingFee(cfg, c.state) * 100; // paise
   const amount = items.reduce((s, i) => s + i.price * i.qty, 0) * 100 + shipping;
   const address = [c.line1, c.line2, c.city, c.state].filter(Boolean).join(", ");
-  await ensureTable(env.DB);
+  await ensureOrders(env.DB);
 
   // our order number first (retry on the rare clash), then the Razorpay order that carries it as receipt
   let orderNo = "";
@@ -181,16 +189,54 @@ async function createOrder(request, env) {
 
 /** Marks a bead order paid; returns its order number, or null if no bead order has this Razorpay order id. */
 async function markOrderPaid(env, rzpOrderId, paymentId, viaWebhook) {
-  await ensureTable(env.DB);
+  await ensureOrders(env.DB);
   const now = new Date().toISOString();
-  await env.DB.prepare(
-    `UPDATE orders SET status = 'paid', rzp_payment_id = ?, paid_at = COALESCE(paid_at, ?)${
-      viaWebhook ? ", webhook_at = COALESCE(webhook_at, ?)" : ""
-    } WHERE rzp_order_id = ?`,
+  // Only the first confirmation (browser check or webhook, whichever comes first) changes the status and sends the alert.
+  const first = await env.DB.prepare(
+    "UPDATE orders SET status = 'paid', rzp_payment_id = ?, paid_at = COALESCE(paid_at, ?) WHERE rzp_order_id = ? AND status <> 'paid'",
   )
-    .bind(...(viaWebhook ? [paymentId, now, now, rzpOrderId] : [paymentId, now, rzpOrderId]))
+    .bind(paymentId, now, rzpOrderId)
     .run();
-  return env.DB.prepare("SELECT order_no FROM orders WHERE rzp_order_id = ?").bind(rzpOrderId).first("order_no");
+  if (viaWebhook)
+    await env.DB.prepare("UPDATE orders SET webhook_at = COALESCE(webhook_at, ?) WHERE rzp_order_id = ?")
+      .bind(now, rzpOrderId)
+      .run();
+  const o = await env.DB.prepare("SELECT * FROM orders WHERE rzp_order_id = ?").bind(rzpOrderId).first();
+  if (!o) return null;
+  if (first.meta.changes === 1) await orderAlert(env, o);
+  return o.order_no;
+}
+
+async function orderAlert(env, o) {
+  let items = [];
+  try {
+    items = JSON.parse(o.items);
+  } catch {}
+  const size = { normal: "Normal", collector: "Collector" };
+  const city = String(o.address).split(", ").slice(-2, -1)[0] || "";
+  const subject = `${o.mode === "test" ? "[TEST] " : ""}New order ${o.order_no} · ${rupees(o.amount)} · ${city}`;
+  const text = [
+    `A paid order has come in on the website.`,
+    ``,
+    `Order no.: ${o.order_no}`,
+    `Paid: ${rupees(o.amount)} (incl. ${rupees(o.shipping)} delivery)`,
+    ``,
+    ...items.map(
+      (i) => `- ${i.title} (${size[i.size] || i.size}) x ${i.qty} = Rs ${(i.price * i.qty).toLocaleString("en-IN")}`,
+    ),
+    ``,
+    `Customer: ${o.name}`,
+    `Phone: +91 ${o.phone}`,
+    o.email ? `Email: ${o.email}` : null,
+    `Deliver to: ${o.address} - ${o.pin}`,
+    o.gstin ? `GSTIN (GST invoice wanted): ${o.gstin}` : null,
+    `Razorpay payment id: ${o.rzp_payment_id}`,
+    ``,
+    `Ship within 2 working days, then mark it shipped on https://indonepalrudraksha.com/staff/`,
+  ]
+    .filter((l) => l !== null)
+    .join("\n");
+  await notify(env, subject, text);
 }
 
 /** Bead order or consultation booking, whichever this Razorpay order belongs to. */
@@ -230,7 +276,7 @@ async function webhook(request, env) {
   if ((e.event === "payment.captured" || e.event === "order.paid") && payment?.order_id) {
     await markPaid(env, payment.order_id, payment.id, true);
   } else if (e.event === "payment.failed" && payment?.order_id) {
-    await ensureTable(env.DB);
+    await ensureOrders(env.DB);
     await env.DB.prepare("UPDATE orders SET status = 'failed' WHERE rzp_order_id = ? AND status <> 'paid'")
       .bind(payment.order_id)
       .run();
@@ -240,9 +286,9 @@ async function webhook(request, env) {
 }
 
 export async function listOrders(env, since) {
-  await ensureTable(env.DB);
+  await ensureOrders(env.DB);
   const r = await env.DB.prepare(
-    `SELECT order_no, created_at, status, amount, shipping, items, name, phone, email, address, pin, gstin, rzp_payment_id, paid_at, from_ad, webhook_at, mode
+    `SELECT order_no, created_at, status, amount, shipping, items, name, phone, email, address, pin, gstin, rzp_payment_id, paid_at, from_ad, webhook_at, mode, shipped_at, tracking
      FROM orders WHERE created_at >= ? ORDER BY id DESC LIMIT 300`,
   )
     .bind(since)

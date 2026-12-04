@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { visits } from "@/data/visit";
 import { sizeLabel, type BeadSize } from "@/data/beads";
 import { inr } from "@/lib/format";
-import { Consultations } from "./consultations";
+import { Consultations } from "@/components/staff/consultations";
 
 type Row = Record<string, string | number>;
 type Data = { since: string; byDay: Row[]; byCity: Row[]; byPage: Row[]; recent: Row[]; orders?: Row[] };
