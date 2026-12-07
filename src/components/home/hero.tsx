@@ -60,7 +60,8 @@ const MANTRAS = [
 const SPLASH_DEG = [12, 36, 60, 84, 104, 128, 152, 172];
 const HOLD_MS = 500; // the Shivalinga alone, receiving water, before the drop separates
 const PLAY_MS = 3000; // the drop's journey and the words appearing
-const PAUSE_MS = 1900; // the finished words stay on screen this long, then the page glides to the founder's photos
+const GLIDE_MS = 1600; // the gentle scroll down to the founder's photos
+const PAUSE_MS = 1000; // the finished words stay on screen this long, then the page glides to the founder's photos
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -384,14 +385,45 @@ export function Hero() {
 
   // after the words have shown for a moment, glide down to the founder's photos (once, never against the visitor)
   const glided = useRef(false);
+  const glideRaf = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(glideRaf.current), []);
   const playedHere = useRef(false); // the animation actually played on this visit (not skipped to the end on load)
   useEffect(() => {
     if (!finished || reduced || glided.current || !playedHere.current) return;
     const t = setTimeout(() => {
       if (userScrolled.current || window.scrollY > 40 || window.location.hash.length > 1) return;
+      const el = document.getElementById("founder");
+      if (!el) return;
       glided.current = true;
-      document.getElementById("founder")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      window.dispatchEvent(new Event("inr:hero-glided")); // shows the "Scroll to explore" cue (scroll-cue.tsx)
+      // our own eased scroll (slow start, soft landing) instead of the browser's quicker "smooth"; any wheel,
+      // touch or key from the visitor stops it at once
+      const from = window.scrollY;
+      const to = from + el.getBoundingClientRect().top - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
+      const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+      let start = 0;
+      let stopped = false;
+      const stop = () => (stopped = true);
+      const opts = { passive: true } as const;
+      window.addEventListener("wheel", stop, opts);
+      window.addEventListener("touchstart", stop, opts);
+      window.addEventListener("keydown", stop);
+      const done = () => {
+        window.removeEventListener("wheel", stop);
+        window.removeEventListener("touchstart", stop);
+        window.removeEventListener("keydown", stop);
+      };
+      const step = (ts: number) => {
+        if (stopped) return done();
+        if (!start) start = ts;
+        const k = Math.min(1, (ts - start) / GLIDE_MS);
+        window.scrollTo({ top: from + (to - from) * easeInOut(k), behavior: "instant" });
+        if (k < 1) glideRaf.current = requestAnimationFrame(step);
+        else {
+          done();
+          window.dispatchEvent(new Event("inr:hero-glided")); // shows the "Scroll to explore" cue (scroll-cue.tsx)
+        }
+      };
+      glideRaf.current = requestAnimationFrame(step);
     }, PAUSE_MS);
     return () => clearTimeout(t);
   }, [finished, reduced]);

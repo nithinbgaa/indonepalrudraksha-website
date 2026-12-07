@@ -20,7 +20,7 @@ export function ScrollCue() {
         base = window.scrollY;
         setShow(true);
         window.addEventListener("scroll", onScroll, { passive: true });
-      }, 1200); // after the smooth glide has settled
+      }, 250); // the event comes when the glide has landed
     };
     window.addEventListener("inr:hero-glided", onGlided);
     return () => {
