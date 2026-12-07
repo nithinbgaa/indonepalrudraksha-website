@@ -66,15 +66,15 @@ export function BeadPurchase({ slug, children }: { slug: string; children?: Reac
                 }}
                 className={`flex min-h-[60px] flex-col items-start justify-center rounded-2xl border px-4 py-2 text-left ${
                   on
-                    ? "border-chalk bg-[rgba(95,168,218,0.32)] text-white shadow-[0_0_14px_rgba(140,200,240,0.35)]"
-                    : "border-edge bg-[rgba(5,12,20,0.5)] text-body hover:border-chalk"
+                    ? "border-chalk bg-saffron text-on-saffron"
+                    : "border-edge bg-[rgba(255,243,220,0.5)] text-body hover:border-chalk"
                 }`}
               >
                 <span className="flex w-full flex-wrap items-baseline justify-between gap-x-2">
                   <span className="text-base font-medium">{sizeLabel[z]}</span>
                   <span className="font-display text-[17px]">{inr(prices[z])}</span>
                 </span>
-                <span className={`text-[13px] ${on ? "text-chalk" : "text-muted"}`}>{sizeNote[z]}</span>
+                <span className={`text-[13px] ${on ? "text-on-saffron opacity-85" : "text-muted"}`}>{sizeNote[z]}</span>
               </button>
             );
           })}
@@ -92,7 +92,7 @@ export function BeadPurchase({ slug, children }: { slug: string; children?: Reac
           <div
             role="group"
             aria-labelledby="qty-label"
-            className="flex items-center rounded-full border border-edge bg-[rgba(5,12,20,0.55)] p-1"
+            className="flex items-center rounded-full border border-edge bg-[rgba(255,243,220,0.55)] p-1"
           >
             <button
               type="button"
@@ -133,7 +133,7 @@ export function BeadPurchase({ slug, children }: { slug: string; children?: Reac
           ref={mainButton}
           type="button"
           onClick={addToCart}
-          className="flex min-h-14 items-center justify-center gap-2.5 rounded-full border-0 bg-saffron text-lg font-semibold text-on-saffron shadow-[0_0_24px_rgba(120,190,235,0.25)] hover:bg-[#EBAA63]"
+          className="flex min-h-14 items-center justify-center gap-2.5 rounded-full border-0 bg-saffron text-lg font-semibold text-on-saffron shadow-[0_0_24px_rgba(90,35,8,0.22)] hover:bg-[#EBAA63]"
         >
           <Bag size={20} />
           Add {qty} to cart · {inr(price * qty)}
@@ -141,7 +141,7 @@ export function BeadPurchase({ slug, children }: { slug: string; children?: Reac
         {added && (
           <div
             role="status"
-            className="flex flex-wrap items-center gap-2.5 rounded-[14px] border border-[rgba(142,195,224,0.35)] bg-[rgba(95,168,218,0.15)] px-4 py-3 text-[15px] text-heading"
+            className="flex flex-wrap items-center gap-2.5 rounded-[14px] border border-[rgba(92,40,10,0.35)] bg-[rgba(255,240,210,0.38)] px-4 py-3 text-[15px] text-heading"
           >
             <Check size={18} className="flex-none text-chalk" />
             <span className="flex-1">

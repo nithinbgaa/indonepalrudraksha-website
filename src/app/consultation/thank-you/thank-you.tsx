@@ -26,7 +26,7 @@ export function ThankYou() {
     <div role="status" className="mx-auto flex max-w-[620px] flex-col items-center gap-4 px-6 py-24 text-center">
       <span
         aria-hidden="true"
-        className="flex size-16 items-center justify-center rounded-full border border-line text-heading shadow-[0_0_24px_rgba(140,200,240,0.45)]"
+        className="flex size-16 items-center justify-center rounded-full border border-line text-heading shadow-[0_0_24px_rgba(90,35,8,0.22)]"
       >
         <Check size={28} />
       </span>

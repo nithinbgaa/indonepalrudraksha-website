@@ -28,7 +28,7 @@ export function MenuButton({ items }: { items: NavItem[] }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="flex size-11 flex-none items-center justify-center rounded-full border border-[rgba(142,195,224,0.35)] bg-transparent text-chalk hover:border-chalk xl:hidden"
+        className="flex size-11 flex-none items-center justify-center rounded-full border border-[rgba(92,40,10,0.35)] bg-transparent text-chalk hover:border-chalk xl:hidden"
       >
         <svg
           width="20"
@@ -46,8 +46,8 @@ export function MenuButton({ items }: { items: NavItem[] }) {
 
       <Modal open={open} onClose={close} label="Menu" className="ml-auto h-dvh w-full max-w-[420px]">
         <div
-          className="flex h-full flex-col overflow-y-auto border-l border-[rgba(142,195,224,0.3)] shadow-[-20px_0_60px_rgba(0,0,0,0.5)]"
-          style={{ background: "radial-gradient(ellipse 90% 40% at 50% 0%, #173E5E 0%, #0B1A29 70%)" }}
+          className="flex h-full flex-col overflow-y-auto border-l border-[rgba(92,40,10,0.3)] shadow-[-20px_0_60px_rgba(60,22,4,0.25)]"
+          style={{ background: "radial-gradient(ellipse 90% 40% at 50% 0%, #F0C47A 0%, #D39C49 70%)" }}
         >
           <div className="flex items-center justify-between gap-3 border-b border-hairline px-5 py-4">
             <span className="flex items-center gap-3">
@@ -77,7 +77,7 @@ export function MenuButton({ items }: { items: NavItem[] }) {
             <Link
               href="/"
               onClick={close}
-              className="flex min-h-14 items-center justify-between border-b border-[rgba(142,195,224,0.16)] font-display text-[22px] text-heading no-underline hover:text-white"
+              className="flex min-h-14 items-center justify-between border-b border-[rgba(92,40,10,0.16)] font-display text-[22px] text-heading no-underline hover:text-saffron"
             >
               Home
               <ChevronRight size={18} className="text-line" />
@@ -87,7 +87,7 @@ export function MenuButton({ items }: { items: NavItem[] }) {
                 key={n.href}
                 href={n.href}
                 onClick={close}
-                className="flex min-h-14 items-center justify-between border-b border-[rgba(142,195,224,0.16)] font-display text-[22px] text-heading no-underline hover:text-white"
+                className="flex min-h-14 items-center justify-between border-b border-[rgba(92,40,10,0.16)] font-display text-[22px] text-heading no-underline hover:text-saffron"
               >
                 {n.label}
                 <ChevronRight size={18} className="text-line" />

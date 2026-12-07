@@ -13,7 +13,7 @@ import { ArrowButtons, ProgressBar, Segmented, useRail } from "./rail";
 import { RareShape } from "./bead-shapes";
 
 const jump =
-  "min-h-11 rounded-full border border-[rgba(142,195,224,0.4)] bg-[rgba(5,12,20,0.4)] px-[18px] text-[15px] text-body hover:border-chalk";
+  "min-h-11 rounded-full border border-[rgba(92,40,10,0.4)] bg-[rgba(255,243,220,0.4)] px-[18px] text-[15px] text-body hover:border-chalk";
 
 export function Collection() {
   const [size, setSize] = useState<BeadSize>("normal");
@@ -75,16 +75,16 @@ export function Collection() {
             <article
               key={b.slug}
               id={`mukhi-${n}`}
-              className="flex w-[236px] flex-none snap-start scroll-ml-6 flex-col items-center gap-3.5 rounded-[18px] border border-[rgba(142,195,224,0.26)] bg-card px-5 pt-7 pb-5 text-center"
+              className="flex w-[236px] flex-none snap-start scroll-ml-6 flex-col items-center gap-3.5 rounded-[18px] border border-[rgba(92,40,10,0.26)] bg-card px-5 pt-7 pb-5 text-center"
             >
               <Link href={href} tabIndex={-1} aria-hidden="true" className="no-underline">
                 <div
-                  className="flex size-32 items-center justify-center rounded-full border border-[rgba(142,195,224,0.5)] shadow-[0_0_22px_rgba(120,190,235,0.18)]"
-                  style={{ background: "radial-gradient(circle at 50% 42%, #1B3F60 0%, #07111B 100%)" }}
+                  className="stage flex size-32 items-center justify-center rounded-full border border-[rgba(242,196,119,0.55)] shadow-[0_0_22px_rgba(90,35,8,0.18)]"
+                  style={{ background: "radial-gradient(circle at 50% 42%, #7A2E12 0%, #2E1207 100%)" }}
                 >
                   <span
                     lang="hi"
-                    className="pt-2.5 font-mantra text-[60px] leading-none text-chalk [text-shadow:0_0_16px_rgba(140,200,240,0.55)]"
+                    className="pt-2.5 font-mantra text-[60px] leading-none text-chalk [text-shadow:0_0_16px_rgba(255,200,110,0.55)]"
                   >
                     {b.numeral}
                   </span>
@@ -123,16 +123,16 @@ export function Collection() {
           <article
             key={b.slug}
             id={`rare-${b.slug}`}
-            className="flex w-[236px] flex-none snap-start scroll-ml-6 flex-col items-center gap-3.5 rounded-[18px] border border-[rgba(142,195,224,0.26)] bg-card px-5 pt-7 pb-5 text-center"
+            className="flex w-[236px] flex-none snap-start scroll-ml-6 flex-col items-center gap-3.5 rounded-[18px] border border-[rgba(92,40,10,0.26)] bg-card px-5 pt-7 pb-5 text-center"
           >
             <div
-              className="flex size-32 items-center justify-center rounded-full border border-[rgba(142,195,224,0.5)] shadow-[0_0_22px_rgba(120,190,235,0.18)]"
-              style={{ background: "radial-gradient(circle at 50% 42%, #1B3F60 0%, #07111B 100%)" }}
+              className="stage flex size-32 items-center justify-center rounded-full border border-[rgba(242,196,119,0.55)] shadow-[0_0_22px_rgba(90,35,8,0.18)]"
+              style={{ background: "radial-gradient(circle at 50% 42%, #7A2E12 0%, #2E1207 100%)" }}
             >
               <RareShape shape={b.shape as "gs" | "ggs" | "ganesh"} />
             </div>
             <div className="flex flex-col">
-              <span className="mb-1.5 self-center rounded-full border border-[rgba(227,154,76,0.6)] px-2.5 py-0.5 text-xs tracking-[0.18em] text-saffron uppercase">
+              <span className="mb-1.5 self-center rounded-full border border-[rgba(122,28,14,0.6)] px-2.5 py-0.5 text-xs tracking-[0.18em] text-saffron uppercase">
                 Rare bead
               </span>
               <h3 className="m-0 font-display text-[25px] leading-tight font-normal text-heading">{b.short}</h3>

@@ -33,8 +33,8 @@ export function AskPrice({ name, sizes = [], consultText }: { name: string; size
                   onClick={() => setSize(z)}
                   className={`min-h-12 min-w-[84px] rounded-full border px-[18px] text-base font-medium ${
                     on
-                      ? "border-chalk bg-[rgba(95,168,218,0.32)] text-white shadow-[0_0_14px_rgba(140,200,240,0.35)]"
-                      : "border-edge bg-[rgba(5,12,20,0.5)] text-body hover:border-chalk"
+                      ? "border-chalk bg-saffron text-on-saffron"
+                      : "border-edge bg-[rgba(255,243,220,0.5)] text-body hover:border-chalk"
                   }`}
                 >
                   {z}
@@ -51,7 +51,7 @@ export function AskPrice({ name, sizes = [], consultText }: { name: string; size
           data-conversion="askPrice"
           target="_blank"
           rel="noopener"
-          className="flex min-h-14 items-center justify-center gap-2.5 rounded-full bg-saffron text-lg font-semibold text-on-saffron no-underline shadow-[0_0_24px_rgba(120,190,235,0.25)] hover:bg-[#EBAA63] hover:text-on-saffron"
+          className="flex min-h-14 items-center justify-center gap-2.5 rounded-full bg-saffron text-lg font-semibold text-on-saffron no-underline shadow-[0_0_24px_rgba(90,35,8,0.22)] hover:bg-[#EBAA63] hover:text-on-saffron"
         >
           <WhatsAppIcon size={20} />
           Ask for price on WhatsApp

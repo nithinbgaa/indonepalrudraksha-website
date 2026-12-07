@@ -7,7 +7,7 @@ const link = "flex min-h-11 items-center text-body no-underline hover:text-headi
 
 export function SiteFooter() {
   return (
-    <footer id="contact" className="relative overflow-hidden border-t border-hairline bg-deepest text-body">
+    <footer id="contact" className="stage relative overflow-hidden border-t border-hairline bg-deepest text-body">
       <div className="relative mx-auto flex max-w-[1200px] flex-col gap-12 px-6 pt-16 pb-8">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4 lg:gap-10">
           <div className="col-span-2 flex flex-col gap-3.5 lg:col-span-1">
@@ -97,7 +97,7 @@ export function SiteFooter() {
             advice.
           </p>
         </div>
-        <div className="flex flex-wrap justify-between gap-3 border-t border-[rgba(142,195,224,0.18)] pt-6 text-sm text-muted">
+        <div className="flex flex-wrap justify-between gap-3 border-t border-[rgba(92,40,10,0.18)] pt-6 text-sm text-muted">
           <span>
             © {new Date().getFullYear()} {site.name}
           </span>

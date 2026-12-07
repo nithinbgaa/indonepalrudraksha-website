@@ -40,7 +40,7 @@ export function ConsentManager() {
   return (
     <section
       aria-label="Cookie choice"
-      className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-50 mx-auto max-w-[760px] rounded-[22px] border border-edge bg-[rgba(8,19,32,0.97)] p-5 shadow-[0_12px_40px_rgba(0,0,0,0.6)] backdrop-blur-md sm:flex sm:items-center sm:gap-6"
+      className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-50 mx-auto max-w-[760px] rounded-[22px] border border-edge bg-[rgba(255,243,220,0.97)] p-5 shadow-[0_12px_40px_rgba(0,0,0,0.6)] backdrop-blur-md sm:flex sm:items-center sm:gap-6"
     >
       <p className="m-0 text-[15px] leading-normal text-body">
         We use a Google Ads cookie to measure which of our ads bring you here. It is only set if you accept, and we

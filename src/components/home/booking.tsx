@@ -67,9 +67,9 @@ const METHODS: { id: Method; label: string; note: string; pay: string }[] = [
 ];
 
 const nav =
-  "flex size-11 items-center justify-center rounded-full border border-edge bg-[rgba(5,12,20,0.5)] text-heading";
+  "flex size-11 items-center justify-center rounded-full border border-edge bg-[rgba(255,243,220,0.5)] text-heading";
 const inputCls =
-  "min-h-12 w-full rounded-xl border bg-[rgba(5,12,20,0.6)] px-3 text-base text-heading outline-none focus-visible:border-chalk";
+  "min-h-12 w-full rounded-xl border bg-[rgba(255,243,220,0.6)] px-3 text-base text-heading outline-none focus-visible:border-chalk";
 
 /** Price line: the regular fee crossed out next to the launch offer while it runs. */
 function Price({ day, big = false }: { day: string; big?: boolean }) {
@@ -199,7 +199,7 @@ export function Booking() {
         description: `Consultation ${chosen.label}`,
         prefill: pm ? { ...o.prefill, method: pm.id } : o.prefill,
         notes: { booking_no: o.bookingNo },
-        theme: { color: "#e39a4c" },
+        theme: { color: "#7A1C0E" },
         // UPI, cards and net banking only: no EMI, wallets or pay-later for consultations.
         config: {
           display: {
@@ -257,9 +257,7 @@ export function Booking() {
           setSelSlot(s.start);
         }}
         className={`flex min-h-[46px] items-center justify-between gap-2 rounded-full border px-4 text-base disabled:opacity-55 ${
-          sel
-            ? "border-chalk bg-[rgba(95,168,218,0.3)] text-white"
-            : "border-[rgba(142,195,224,0.35)] bg-transparent text-body"
+          sel ? "border-chalk bg-saffron text-on-saffron" : "border-[rgba(92,40,10,0.35)] bg-transparent text-body"
         } ${s.open ? "hover:border-chalk" : "text-dim"}`}
       >
         <span className={s.booked ? "line-through" : ""}>{lbl}</span>
@@ -301,22 +299,22 @@ export function Booking() {
   }
 
   return (
-    <div className="flex min-w-0 flex-[1_1_520px] flex-col gap-6 rounded-[22px] border border-[rgba(142,195,224,0.3)] bg-[rgba(5,12,20,0.62)] p-5 shadow-[0_0_60px_rgba(95,168,218,0.12)] sm:p-7">
+    <div className="flex min-w-0 flex-[1_1_520px] flex-col gap-6 rounded-[22px] border border-[rgba(92,40,10,0.3)] bg-[rgba(255,243,220,0.62)] p-5 shadow-[0_0_60px_rgba(90,35,8,0.12)] sm:p-7">
       <div
-        className="relative -mx-5 -mt-5 overflow-hidden rounded-t-[22px] border-b border-[rgba(227,154,76,0.35)] px-5 pt-6 pb-5 sm:-mx-7 sm:-mt-7 sm:px-7"
+        className="relative -mx-5 -mt-5 overflow-hidden rounded-t-[22px] border-b border-[rgba(122,28,14,0.35)] px-5 pt-6 pb-5 sm:-mx-7 sm:-mt-7 sm:px-7"
         style={{
           background:
-            "radial-gradient(ellipse 70% 120% at 0% 0%, rgba(227,154,76,0.22) 0%, rgba(227,154,76,0) 60%), radial-gradient(ellipse 60% 100% at 100% 100%, rgba(95,168,218,0.18) 0%, rgba(95,168,218,0) 70%)",
+            "radial-gradient(ellipse 70% 120% at 0% 0%, rgba(122,28,14,0.22) 0%, rgba(122,28,14,0) 60%), radial-gradient(ellipse 60% 100% at 100% 100%, rgba(255,240,210,0.45) 0%, rgba(95,168,218,0) 70%)",
         }}
       >
         {offer && (
-          <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-[rgba(227,154,76,0.6)] bg-[rgba(227,154,76,0.14)] px-3 py-1 text-[13px] tracking-[0.08em] text-saffron">
+          <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-[rgba(122,28,14,0.6)] bg-[rgba(122,28,14,0.14)] px-3 py-1 text-[13px] tracking-[0.08em] text-saffron">
             Launch offer · until {offerEndsLabel()}
           </span>
         )}
         <div className="flex items-center gap-4 sm:gap-5">
-          <div className="relative flex size-[84px] flex-none flex-col items-center justify-center rounded-full border border-[rgba(227,154,76,0.7)] bg-[rgba(5,12,20,0.55)] shadow-[0_0_32px_rgba(227,154,76,0.35)] sm:size-[96px]">
-            <span className="font-display text-[46px] leading-none text-saffron [text-shadow:0_0_18px_rgba(227,154,76,0.6)] sm:text-[54px]">
+          <div className="relative flex size-[84px] flex-none flex-col items-center justify-center rounded-full border border-[rgba(122,28,14,0.7)] bg-[rgba(255,243,220,0.55)] shadow-[0_0_32px_rgba(122,28,14,0.35)] sm:size-[96px]">
+            <span className="font-display text-[46px] leading-none text-saffron [text-shadow:0_0_18px_rgba(122,28,14,0.6)] sm:text-[54px]">
               {counted && today && !today.closed ? left : total}
             </span>
             {counted && today && !today.closed && (
@@ -346,7 +344,7 @@ export function Booking() {
             <span
               key={k}
               className={`h-1.5 flex-1 rounded-full ${
-                s.open ? "bg-saffron shadow-[0_0_8px_rgba(227,154,76,0.6)]" : "bg-[rgba(142,195,224,0.18)]"
+                s.open ? "bg-saffron shadow-[0_0_8px_rgba(122,28,14,0.6)]" : "bg-[rgba(92,40,10,0.18)]"
               }`}
             />
           ))}
@@ -402,7 +400,7 @@ export function Booking() {
                   return (
                     <div
                       key={i}
-                      className="min-h-[84px] rounded-[14px] border border-[rgba(142,195,224,0.3)] bg-[rgba(11,26,41,0.6)]"
+                      className="min-h-[84px] rounded-[14px] border border-[rgba(92,40,10,0.3)] bg-[rgba(255,243,220,0.6)]"
                     />
                   );
                 const sel = cur?.key === d.key;
@@ -443,15 +441,15 @@ export function Booking() {
                     }}
                     className={`flex min-h-[84px] flex-col items-center justify-center gap-0.5 rounded-[14px] border px-1 py-2 disabled:opacity-45 ${
                       sel
-                        ? "border-chalk bg-[rgba(95,168,218,0.28)] text-white"
-                        : "border-[rgba(142,195,224,0.3)] bg-[rgba(11,26,41,0.6)] text-body"
+                        ? "border-chalk bg-saffron text-on-saffron"
+                        : "border-[rgba(92,40,10,0.3)] bg-[rgba(255,243,220,0.6)] text-body"
                     } ${can && !sel ? "hover:border-chalk" : ""}`}
                   >
                     <span className="text-xs tracking-[0.12em] uppercase">{WD[d.date.getUTCDay()]}</span>
                     <span className="font-display text-[22px] leading-[1.1]">{d.date.getUTCDate()}</span>
                     <span
                       className={`text-xs ${
-                        low ? "font-semibold text-saffron" : can ? (sel ? "text-heading" : "text-line") : "text-dim"
+                        sel ? "text-on-saffron" : low ? "font-semibold text-saffron" : can ? "text-line" : "text-dim"
                       }`}
                     >
                       {note}
@@ -502,7 +500,7 @@ export function Booking() {
             type="button"
             onClick={toDetails}
             disabled={!ready}
-            className="sticky bottom-[max(12px,env(safe-area-inset-bottom))] z-10 min-h-[52px] rounded-full border-0 bg-saffron text-[17px] font-semibold text-on-saffron shadow-[0_8px_28px_rgba(0,0,0,0.55)] disabled:bg-[#7a5634] disabled:text-[rgba(26,14,5,0.8)]"
+            className="sticky bottom-[max(12px,env(safe-area-inset-bottom))] z-10 min-h-[52px] rounded-full border-0 bg-saffron text-[17px] font-semibold text-on-saffron shadow-[0_8px_28px_rgba(60,22,4,0.25)] disabled:bg-[#7a5634] disabled:text-[rgba(26,14,5,0.8)]"
           >
             {ready ? `Book now · ${slotLabel(selSlot!)}` : "Choose a slot"}
           </button>
@@ -573,7 +571,7 @@ export function Booking() {
                     <label
                       key={x.id}
                       className={`flex min-h-[60px] cursor-pointer items-center gap-3 rounded-2xl border px-4 py-2.5 ${
-                        pm?.id === x.id ? "border-saffron bg-[rgba(5,12,20,0.6)]" : "border-edge"
+                        pm?.id === x.id ? "border-saffron bg-[rgba(255,243,220,0.6)]" : "border-edge"
                       }`}
                     >
                       <input
@@ -612,7 +610,7 @@ export function Booking() {
               <button
                 type="submit"
                 disabled={busy}
-                className="sticky bottom-[max(12px,env(safe-area-inset-bottom))] z-10 min-h-[54px] rounded-full border-0 bg-saffron text-[17px] font-semibold text-on-saffron shadow-[0_8px_28px_rgba(0,0,0,0.55)] disabled:opacity-60"
+                className="sticky bottom-[max(12px,env(safe-area-inset-bottom))] z-10 min-h-[54px] rounded-full border-0 bg-saffron text-[17px] font-semibold text-on-saffron shadow-[0_8px_28px_rgba(60,22,4,0.25)] disabled:opacity-60"
               >
                 {busy ? "Opening secure payment…" : `Book now · Pay ${inr(fee)}${pm ? ` ${pm.pay}` : ""}`}
               </button>

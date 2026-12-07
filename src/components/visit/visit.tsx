@@ -49,7 +49,7 @@ export function VisitBanner() {
               key={v.slug}
               data-visit={v.slug}
               data-visit-date={v.date}
-              className="visit-upcoming flex w-[86%] flex-none snap-start flex-col gap-2.5 rounded-[18px] border border-[rgba(142,195,224,0.26)] bg-card p-3.5 sm:w-auto sm:flex-row sm:items-center sm:justify-between sm:p-4 lg:flex-col lg:items-start"
+              className="visit-upcoming flex w-[86%] flex-none snap-start flex-col gap-2.5 rounded-[18px] border border-[rgba(92,40,10,0.26)] bg-card p-3.5 sm:w-auto sm:flex-row sm:items-center sm:justify-between sm:p-4 lg:flex-col lg:items-start"
             >
               <div className="flex flex-col">
                 <span className="font-display text-[21px] leading-tight text-heading">
@@ -91,13 +91,13 @@ export function VisitBanner() {
 export function VisitCard({ v }: { v: Visit }) {
   const row = "grid gap-1 sm:grid-cols-[150px_1fr] sm:gap-4";
   const label = "text-[13px] tracking-[0.14em] text-muted uppercase";
-  const card = "flex flex-col rounded-[22px] border border-[rgba(142,195,224,0.3)] bg-card p-5 sm:p-7";
+  const card = "flex flex-col rounded-[22px] border border-[rgba(92,40,10,0.3)] bg-card p-5 sm:p-7";
   return (
     <div className="flex flex-col gap-6">
       <div
         data-visit={v.slug}
         data-visit-date={v.date}
-        className={`visit-upcoming ${card} gap-6 shadow-[0_0_60px_rgba(95,168,218,0.12)]`}
+        className={`visit-upcoming ${card} gap-6 shadow-[0_0_60px_rgba(90,35,8,0.12)]`}
       >
         <h2 className="m-0 font-display text-[26px] leading-tight font-normal text-heading sm:text-[30px]">
           {v.city} In-Person Rudraksha Consultation — {v.dateLabel}

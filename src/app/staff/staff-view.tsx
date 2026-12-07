@@ -14,7 +14,7 @@ type Row = Record<string, string | number | null>;
 type Data = { today: string; day: string; orders: Row[]; pending: Row[]; bookings: Row[] };
 
 const KEY_STORE = "inr-staff-key";
-const card = "rounded-[18px] border border-[rgba(142,195,224,0.26)] bg-card p-4 sm:p-5";
+const card = "rounded-[18px] border border-[rgba(92,40,10,0.26)] bg-card p-4 sm:p-5";
 const pill =
   "flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-[15px] no-underline! whitespace-nowrap";
 const SIZE: Record<string, string> = { normal: "Normal", collector: "Collector" };

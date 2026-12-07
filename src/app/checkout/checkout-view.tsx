@@ -54,7 +54,7 @@ const PAY_WORD: Record<PayMethod, string> = {
   emi: "in EMI",
 };
 
-const card = "rounded-[22px] border border-[rgba(142,195,224,0.3)] bg-card p-5 sm:p-7";
+const card = "rounded-[22px] border border-[rgba(92,40,10,0.3)] bg-card p-5 sm:p-7";
 const input =
   "min-h-12 w-full rounded-xl border bg-ground px-3 text-base text-heading outline-none focus-visible:border-chalk";
 
@@ -172,7 +172,7 @@ export function CheckoutView() {
           },
         }),
         notes: { order_no: o.orderNo },
-        theme: { color: "#e39a4c" },
+        theme: { color: "#7A1C0E" },
         modal: { ondismiss: () => setBusy(false) },
         handler: async (resp: Record<string, string>) => {
           const check = await fetch("/api/order/verify", {

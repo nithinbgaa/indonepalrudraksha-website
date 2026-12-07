@@ -25,7 +25,7 @@ export function TextPage({
       <main
         id="main"
         className="relative overflow-hidden"
-        style={{ background: "radial-gradient(ellipse 80% 40% at 50% 0%, #173E5E 0%, #0B1A29 70%)" }}
+        style={{ background: "radial-gradient(ellipse 80% 40% at 50% 0%, #F0C47A 0%, #D39C49 70%)" }}
       >
         <Backdrop id="tp" mantras={[{ text: "ॐ नमः शिवाय", top: "3%", left: "60%", size: 44, rotate: -4 }]} />
         <div className="relative mx-auto flex max-w-[820px] flex-col gap-6 px-6 pt-20 pb-24">

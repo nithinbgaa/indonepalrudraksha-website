@@ -50,7 +50,7 @@ export function MalaCollection() {
         {items.map((m) => (
           <article
             key={m.slug}
-            className="flex w-[260px] flex-none snap-start scroll-ml-6 flex-col items-center gap-3 rounded-[18px] border border-[rgba(142,195,224,0.26)] bg-card p-5 text-center"
+            className="flex w-[260px] flex-none snap-start scroll-ml-6 flex-col items-center gap-3 rounded-[18px] border border-[rgba(92,40,10,0.26)] bg-card p-5 text-center"
           >
             <Link
               href={itemHref(m)}
@@ -58,7 +58,7 @@ export function MalaCollection() {
               aria-hidden="true"
               className={
                 m.photos[0]
-                  ? "arch block h-[240px] w-[192px] overflow-hidden border border-edge bg-black/25 shadow-[0_0_24px_rgba(120,190,235,0.15)]"
+                  ? "arch block h-[240px] w-[192px] overflow-hidden border border-edge bg-[rgba(255,243,220,0.5)] shadow-[0_0_24px_rgba(90,35,8,0.15)]"
                   : "flex size-44 items-center justify-center"
               }
             >
@@ -69,7 +69,7 @@ export function MalaCollection() {
                 <MalaArt uid={`mc-${m.slug}`} material={m.material} form={m.form} pendant={m.pendant} />
               )}
             </Link>
-            <span className="rounded-full border border-[rgba(142,195,224,0.4)] px-2.5 py-0.5 text-xs tracking-[0.18em] text-line uppercase">
+            <span className="rounded-full border border-[rgba(92,40,10,0.4)] px-2.5 py-0.5 text-xs tracking-[0.18em] text-line uppercase">
               {m.material === "karungali" ? "Karungali" : "Rudraksha"} {m.form}
             </span>
             <div className="flex flex-col">

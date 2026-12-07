@@ -13,7 +13,7 @@ export function ProductMain({
     <main
       id="main"
       className="relative overflow-hidden"
-      style={{ background: "radial-gradient(ellipse 55% 60% at 26% 42%, #1E4E74 0%, #102C46 48%, #0B1A29 100%)" }}
+      style={{ background: "radial-gradient(ellipse 55% 60% at 26% 42%, #F2C97F 0%, #DDA654 48%, #D39C49 100%)" }}
     >
       <Backdrop
         id="pd"
@@ -70,10 +70,10 @@ export function ProductVisual({
         <ProductPhotos photos={photos} alt={photoAlt} shape={shape} />
       ) : (
         <div className="relative flex aspect-square w-full max-w-[480px] items-center justify-center rounded-full">
-          <div aria-hidden="true" className="absolute inset-0 rounded-full border border-[rgba(142,195,224,0.35)]" />
+          <div aria-hidden="true" className="absolute inset-0 rounded-full border border-[rgba(92,40,10,0.35)]" />
           <div
             aria-hidden="true"
-            className="absolute inset-[7%] rounded-full border border-dashed border-[rgba(142,195,224,0.25)]"
+            className="absolute inset-[7%] rounded-full border border-dashed border-[rgba(92,40,10,0.25)]"
           />
           {children}
         </div>

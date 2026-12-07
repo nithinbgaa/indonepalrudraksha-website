@@ -116,7 +116,7 @@ export default function Home() {
         <section
           id="collection"
           className="relative scroll-mt-4 overflow-hidden"
-          style={{ background: "radial-gradient(ellipse 90% 45% at 50% 18%, #1E4E74 0%, #133450 50%, #0B1A29 100%)" }}
+          style={{ background: "radial-gradient(ellipse 90% 45% at 50% 18%, #F2C97F 0%, #DDA654 50%, #D39C49 100%)" }}
         >
           <Backdrop
             id="col"
@@ -142,7 +142,7 @@ export default function Home() {
           id="malas"
           aria-label="Malas and bracelets"
           className="relative scroll-mt-4 overflow-hidden border-t border-hairline"
-          style={{ background: "radial-gradient(ellipse 80% 50% at 50% 22%, #173E5E 0%, #0F2A44 50%, #0B1A29 100%)" }}
+          style={{ background: "radial-gradient(ellipse 80% 50% at 50% 22%, #EBBC6E 0%, #D8A04D 50%, #CC9343 100%)" }}
         >
           <Backdrop
             id="mal"
@@ -164,8 +164,8 @@ export default function Home() {
         {/* Founder */}
         <section
           id="founder"
-          className="relative scroll-mt-4 overflow-hidden border-y border-hairline text-body"
-          style={{ background: "radial-gradient(ellipse 60% 70% at 25% 50%, #0F2638 0%, #071019 70%)" }}
+          className="stage relative scroll-mt-4 overflow-hidden border-y border-hairline text-body"
+          style={{ background: "radial-gradient(ellipse 60% 70% at 25% 50%, #5E2611 0%, #2E1207 70%)" }}
         >
           <Backdrop id="fd" />
           <div className="relative mx-auto max-w-[1200px] px-4 py-24 sm:px-6">
@@ -177,7 +177,7 @@ export default function Home() {
         <section
           id="promise"
           className="relative scroll-mt-4 overflow-hidden"
-          style={{ background: "radial-gradient(ellipse 70% 70% at 50% 50%, #1E4E74 0%, #133450 55%, #0B1A29 100%)" }}
+          style={{ background: "radial-gradient(ellipse 70% 70% at 50% 50%, #F2C97F 0%, #DCA552 55%, #D39C49 100%)" }}
         >
           <Backdrop
             id="pr"
@@ -208,7 +208,7 @@ export default function Home() {
                 ],
               ].map(([n, t, d]) => (
                 <div key={n} className="flex flex-col items-center gap-3 text-center">
-                  <span className="flex size-14 items-center justify-center rounded-full border border-edge bg-[rgba(5,12,20,0.55)] font-display text-[22px] text-chalk">
+                  <span className="flex size-14 items-center justify-center rounded-full border border-edge bg-[rgba(255,243,220,0.55)] font-display text-[22px] text-chalk">
                     {n}
                   </span>
                   <h3 className="m-0 font-display text-2xl font-normal text-heading">{t}</h3>
@@ -222,8 +222,8 @@ export default function Home() {
         {/* Closing call to action */}
         <section className="bg-ground px-4 pb-[104px] sm:px-6">
           <div
-            className="relative mx-auto max-w-[1200px] overflow-hidden rounded-[28px] border border-[rgba(142,195,224,0.35)] shadow-[0_0_60px_rgba(120,190,235,0.12)]"
-            style={{ background: "radial-gradient(ellipse 70% 90% at 50% 40%, #285E8A 0%, #16395A 55%, #0E2840 100%)" }}
+            className="stage relative mx-auto max-w-[1200px] overflow-hidden rounded-[28px] border border-[rgba(92,40,10,0.35)] shadow-[0_0_60px_rgba(90,35,8,0.12)]"
+            style={{ background: "radial-gradient(ellipse 70% 90% at 50% 40%, #7A2E12 0%, #4A1C0A 55%, #2E1207 100%)" }}
           >
             <Backdrop
               id="cta"
@@ -240,7 +240,7 @@ export default function Home() {
               <span
                 lang="sa"
                 aria-hidden="true"
-                className="font-deva text-[56px] leading-none text-chalk [text-shadow:0_0_24px_rgba(140,200,240,0.6)]"
+                className="font-deva text-[56px] leading-none text-chalk [text-shadow:0_0_24px_rgba(255,200,110,0.6)]"
               >
                 ॐ
               </span>
@@ -253,7 +253,7 @@ export default function Home() {
               <div className="flex flex-wrap justify-center gap-3.5 pt-1.5">
                 <a
                   href="#collection"
-                  className="inline-flex min-h-11 items-center rounded-full bg-saffron px-[30px] py-[15px] text-[17px] font-semibold text-[#2A140A] no-underline shadow-[0_0_24px_rgba(120,190,235,0.35)] hover:bg-[#EBAA63] hover:text-[#2A140A]"
+                  className="inline-flex min-h-11 items-center rounded-full bg-saffron px-[30px] py-[15px] text-[17px] font-semibold text-[#2A140A] no-underline shadow-[0_0_24px_rgba(90,35,8,0.22)] hover:bg-[#F5BC5C] hover:text-[#2A140A]"
                 >
                   Explore all 16 Mukhi
                 </a>
@@ -261,7 +261,7 @@ export default function Home() {
                   href={whatsappLink("Namaste! I'd like help choosing the right Rudraksha.")}
                   target="_blank"
                   rel="noopener"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-edge bg-[rgba(5,12,20,0.35)] px-[26px] py-[15px] text-[17px] text-heading no-underline hover:border-chalk"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-edge bg-[rgba(255,243,220,0.35)] px-[26px] py-[15px] text-[17px] text-heading no-underline hover:border-chalk"
                 >
                   <WhatsAppIcon size={18} />
                   WhatsApp {site.whatsappDisplay}

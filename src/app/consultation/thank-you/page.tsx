@@ -16,7 +16,7 @@ export default function Page() {
       <SiteHeader />
       <main
         id="main"
-        style={{ background: "radial-gradient(ellipse 70% 60% at 50% 30%, #1E4E74 0%, #102C46 50%, #0B1A29 100%)" }}
+        style={{ background: "radial-gradient(ellipse 70% 60% at 50% 30%, #F2C97F 0%, #DDA654 50%, #D39C49 100%)" }}
       >
         <ThankYou />
       </main>

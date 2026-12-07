@@ -1,25 +1,29 @@
 @import "tailwindcss";
 
-/* Design tokens from design/DESIGN-BRIEF.md. Use these names, not raw hex values. */
+/* Design tokens. Use these names, not raw hex values.
+   Since 2026-12-07 (founder's request): the site wears the organisation's original ochre (#D39C49, from the old
+   indonepalrudraksha.com) with dark kumkum-brown text and deep maroon buttons. A few areas are a dark "stage"
+   (the hero, the announcement bar, the footer, bead medallions): give them the `stage` class, which swaps the same
+   token names to light-on-dark values, so `text-heading` etc. stay readable there. */
 @theme {
-  --color-ground: #0b1a29; /* page background */
-  --color-deep: #081320; /* nav and trust strip */
-  --color-deepest: #040910; /* footer */
-  --color-announce: #050b12;
-  --color-glow: #1e4e74;
-  --color-glow-mid: #133450;
-  --color-heading: #eaf4fa;
-  --color-body: #c9dce8;
-  --color-muted: #94b0c4;
-  --color-dim: #6f8ba0;
-  --color-line: #8ec3e0;
-  --color-chalk: #bfe0f2;
-  --color-edge: #4f86ad;
-  --color-hairline: rgb(142 195 224 / 0.22);
-  --color-card: rgb(5 12 20 / 0.58);
-  --color-saffron: #e39a4c;
-  --color-on-saffron: #1a0e05;
-  --color-delete: #e9a07a;
+  --color-ground: #d39c49; /* page background: the original site's ochre */
+  --color-deep: #c98f3e; /* header and trust strip */
+  --color-deepest: #2e1207; /* footer (a stage) */
+  --color-announce: #2e1207;
+  --color-glow: #f3cd85; /* light centre of section gradients */
+  --color-glow-mid: #e2b061;
+  --color-heading: #2a0e04;
+  --color-body: #3a1e0c;
+  --color-muted: #4a2a12;
+  --color-dim: #6e4a28;
+  --color-line: #5e1608; /* labels and links: deep maroon */
+  --color-chalk: #4b1406;
+  --color-edge: #8c5420;
+  --color-hairline: rgb(74 34 8 / 0.28);
+  --color-card: rgb(255 243 220 / 0.55); /* cream cards on the ochre */
+  --color-saffron: #7a1c0e; /* main buttons and accents: kumkum maroon */
+  --color-on-saffron: #fff1d6;
+  --color-delete: #7a1010;
 
   --font-display: "Marcellus", Georgia, serif;
   --font-body: "Mukta", "Segoe UI", system-ui, sans-serif;
@@ -27,8 +31,32 @@
   --font-mantra: "Kalam", "Tiro Devanagari Sanskrit", cursive;
   --font-tamil: "Noto Sans Tamil", "Mukta", sans-serif;
 
-  --shadow-glow: 0 0 24px rgb(120 190 235 / 0.35);
-  --text-shadow-glow: 0 0 24px rgb(120 190 235 / 0.35);
+  --shadow-glow: 0 6px 24px rgb(90 35 8 / 0.18);
+  --text-shadow-glow: 0 1px 0 rgb(255 236 200 / 0.35);
+}
+
+/* Dark stage: same token names, light-on-dark values (warm night, golden light). */
+.stage {
+  --color-ground: #2e1207;
+  --color-deep: #24100a;
+  --color-card: rgb(20 6 2 / 0.5);
+  --color-heading: #fff1d6;
+  --color-body: #f0d9b5;
+  --color-muted: #d8bc92;
+  --color-dim: #b39470;
+  --color-line: #f2c477;
+  --color-chalk: #fbe3b0;
+  --color-edge: #b4823f;
+  --color-hairline: rgb(242 196 119 / 0.25);
+  --color-saffron: #f0a93e;
+  --color-on-saffron: #2a0e04;
+  --color-delete: #f3a37f;
+  --text-shadow-glow: 0 0 24px rgb(255 200 110 / 0.4);
+  color: var(--color-body);
+  color-scheme: dark;
+}
+.stage a:not([class*="text-"]) {
+  color: var(--color-line);
 }
 
 @layer base {
@@ -63,7 +91,7 @@
   input,
   select,
   textarea {
-    color-scheme: dark;
+    color-scheme: light;
   }
 }
 
@@ -81,17 +109,9 @@
   }
 }
 
-/* Scroll-driven hero: a frame one screen tall, scrolled through 1.5 more screens. */
+/* Hero: one frame, a screen tall (phones shrink it to fit the words once measured; see hero.tsx). */
 .hero-frame {
   height: clamp(600px, 100vh, 920px);
-}
-.hero-tall {
-  height: calc(clamp(600px, 100vh, 920px) * 2.5);
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-tall {
-    height: auto;
-  }
 }
 
 /* Horizontal carousels: snap, hidden scrollbar, soft edges. */

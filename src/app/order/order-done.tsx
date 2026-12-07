@@ -10,7 +10,7 @@ export function OrderDone() {
   const no = (q.get("no") || "").replace(/[^A-Z0-9-]/gi, "").slice(0, 20);
   const paid = q.get("paid") === "1";
   return (
-    <div className="flex flex-col items-start gap-5 rounded-[22px] border border-[rgba(142,195,224,0.3)] bg-card p-5 sm:p-7">
+    <div className="flex flex-col items-start gap-5 rounded-[22px] border border-[rgba(92,40,10,0.3)] bg-card p-5 sm:p-7">
       <h2 className="m-0 font-display text-[28px] font-normal text-heading">
         {paid ? "Payment received" : "We're confirming your payment"}
       </h2>

@@ -65,7 +65,7 @@ export function ArrowButtons({
   label: string;
 }) {
   const cls =
-    "flex size-12 items-center justify-center rounded-full border border-edge bg-[rgba(5,12,20,0.5)] text-heading transition-opacity hover:border-chalk";
+    "flex size-12 items-center justify-center rounded-full border border-edge bg-[rgba(255,243,220,0.5)] text-heading transition-opacity hover:border-chalk";
   return (
     <div className="flex gap-2.5">
       <button
@@ -102,7 +102,11 @@ export function Segmented<K extends string>({
   onChange: (k: K) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-full border border-edge bg-[rgba(5,12,20,0.55)] p-1">
+    <div
+      role="group"
+      aria-label={label}
+      className="flex rounded-full border border-edge bg-[rgba(255,243,220,0.55)] p-1"
+    >
       {options.map((o) => {
         const on = o.key === value;
         return (
@@ -111,7 +115,7 @@ export function Segmented<K extends string>({
             type="button"
             aria-pressed={on}
             onClick={() => onChange(o.key)}
-            className={`min-h-11 rounded-full border-0 px-5 text-[15px] font-medium ${on ? "bg-[rgba(95,168,218,0.32)] text-white shadow-[0_0_14px_rgba(140,200,240,0.35)]" : "bg-transparent text-body"}`}
+            className={`min-h-11 rounded-full border-0 px-5 text-[15px] font-medium ${on ? "bg-saffron text-on-saffron" : "bg-transparent text-body"}`}
           >
             {o.label}
           </button>
@@ -124,9 +128,9 @@ export function Segmented<K extends string>({
 export function ProgressBar({ p, w }: { p: number; w: number }) {
   const ww = Math.max(0.08, Math.min(1, w));
   return (
-    <div aria-hidden="true" className="relative h-0.5 overflow-hidden rounded-sm bg-[rgba(142,195,224,0.18)]">
+    <div aria-hidden="true" className="relative h-0.5 overflow-hidden rounded-sm bg-[rgba(92,40,10,0.18)]">
       <div
-        className="absolute inset-y-0 rounded-sm bg-line shadow-[0_0_10px_rgba(140,200,240,0.6)]"
+        className="absolute inset-y-0 rounded-sm bg-line shadow-[0_0_10px_rgba(90,35,8,0.22)]"
         style={{ left: `${p * (1 - ww) * 100}%`, width: `${ww * 100}%` }}
       />
     </div>

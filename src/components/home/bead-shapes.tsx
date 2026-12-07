@@ -1,10 +1,10 @@
 // Line drawings used in the numeral disc for rare beads (from Main.dc.html).
 const base = {
   fill: "none",
-  stroke: "#BFE0F2",
+  stroke: "#FBE3B0",
   strokeWidth: 1.6,
   "aria-hidden": true,
-  style: { filter: "drop-shadow(0 0 6px rgba(140, 200, 240, 0.6))" },
+  style: { filter: "drop-shadow(0 0 6px rgba(255, 200, 110, 0.55))" },
 } as const;
 
 export function RareShape({ shape }: { shape: "gs" | "ggs" | "ganesh" }) {

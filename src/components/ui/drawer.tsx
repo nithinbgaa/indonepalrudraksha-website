@@ -43,7 +43,7 @@ export function Modal({
         // click on the backdrop (outside the panel) closes
         if (e.target === ref.current) onClose();
       }}
-      className={`m-0 max-h-none max-w-none bg-transparent p-0 text-body backdrop:bg-[rgba(4,9,16,0.66)] ${className}`}
+      className={`m-0 max-h-none max-w-none bg-transparent p-0 text-body backdrop:bg-[rgba(40,15,4,0.55)] ${className}`}
     >
       {children}
     </dialog>

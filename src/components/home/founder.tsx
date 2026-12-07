@@ -102,7 +102,7 @@ export function FounderCarousel() {
               aria-label={s.caption}
               className="m-0 flex w-full flex-none snap-start flex-col gap-3"
             >
-              <div className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-[22px] border border-edge bg-[rgba(0,0,0,0.35)] shadow-[0_0_36px_rgba(120,190,235,0.15)]">
+              <div className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-[22px] border border-edge bg-[rgba(255,243,220,0.5)] shadow-[0_0_36px_rgba(90,35,8,0.15)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={asset(`/images/founder/${s.id}.webp`)}
@@ -128,8 +128,8 @@ export function FounderCarousel() {
               aria-current={k === i}
               className={`h-12 w-16 flex-none overflow-hidden rounded-lg border p-0 transition-opacity ${
                 k === i
-                  ? "border-chalk opacity-100 shadow-[0_0_10px_rgba(140,200,240,0.5)]"
-                  : "border-[rgba(142,195,224,0.3)] opacity-55 hover:opacity-90"
+                  ? "border-chalk opacity-100 shadow-[0_0_10px_rgba(90,35,8,0.22)]"
+                  : "border-[rgba(92,40,10,0.3)] opacity-55 hover:opacity-90"
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}

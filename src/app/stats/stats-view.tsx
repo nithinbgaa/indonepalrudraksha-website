@@ -36,7 +36,7 @@ function pivot(rows: Row[], by: string) {
 const th =
   "border-b border-hairline px-3 py-2 text-left text-[13px] font-normal tracking-[0.08em] text-muted uppercase";
 const td = "border-b border-hairline px-3 py-2 text-[15px] text-body";
-const card = "rounded-[18px] border border-[rgba(142,195,224,0.26)] bg-card p-4 sm:p-5";
+const card = "rounded-[18px] border border-[rgba(92,40,10,0.26)] bg-card p-4 sm:p-5";
 
 const STATUS: Record<string, string> = { paid: "Paid", created: "Not paid", failed: "Failed" };
 

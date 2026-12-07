@@ -60,7 +60,7 @@ export function SearchButton({
           type="button"
           aria-label="Search"
           onClick={() => setOpen(true)}
-          className={`flex size-11 items-center justify-center rounded-full border border-[rgba(142,195,224,0.35)] bg-transparent text-chalk hover:border-chalk ${className}`}
+          className={`flex size-11 items-center justify-center rounded-full border border-[rgba(92,40,10,0.35)] bg-transparent text-chalk hover:border-chalk ${className}`}
         >
           <Search size={20} />
         </button>
@@ -68,7 +68,7 @@ export function SearchButton({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className={`flex min-h-12 w-full items-center gap-3 rounded-full border border-[rgba(142,195,224,0.35)] bg-[rgba(5,12,20,0.5)] px-5 text-left text-base text-muted ${className}`}
+          className={`flex min-h-12 w-full items-center gap-3 rounded-full border border-[rgba(92,40,10,0.35)] bg-[rgba(255,243,220,0.5)] px-5 text-left text-base text-muted ${className}`}
         >
           <Search size={18} className="text-line" />
           Search beads, malas, deities…
@@ -80,7 +80,7 @@ export function SearchButton({
         label="Search"
         className="mx-auto mt-[8vh] w-[min(640px,calc(100%-32px))]"
       >
-        <div className="flex max-h-[80vh] flex-col overflow-hidden rounded-[22px] border border-[rgba(142,195,224,0.3)] bg-ground shadow-[0_0_60px_rgba(95,168,218,0.15)]">
+        <div className="flex max-h-[80vh] flex-col overflow-hidden rounded-[22px] border border-[rgba(92,40,10,0.3)] bg-ground shadow-[0_0_60px_rgba(90,35,8,0.15)]">
           <div className="flex items-center gap-3 border-b border-hairline px-5 py-3">
             <Search size={20} className="flex-none text-line" />
             <input
@@ -110,7 +110,7 @@ export function SearchButton({
                     setOpen(false);
                     onNavigate?.();
                   }}
-                  className="flex min-h-14 items-center justify-between gap-3 rounded-xl px-3 py-2 no-underline hover:bg-[rgba(95,168,218,0.14)]"
+                  className="flex min-h-14 items-center justify-between gap-3 rounded-xl px-3 py-2 no-underline hover:bg-[rgba(255,240,210,0.35)]"
                 >
                   <span className="flex flex-col">
                     <span className="font-display text-lg text-heading">{r.title}</span>

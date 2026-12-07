@@ -23,7 +23,7 @@ export function Logo({ small = false }: { small?: boolean }) {
     >
       <span
         aria-hidden="true"
-        className={`flex items-center justify-center rounded-full border border-edge font-deva leading-none text-chalk [text-shadow:0_0_12px_rgba(140,200,240,0.5)] ${small ? "size-[42px] text-[22px]" : "size-11 text-2xl"}`}
+        className={`flex items-center justify-center rounded-full border border-edge font-deva leading-none text-chalk [text-shadow:0_0_12px_rgba(255,200,110,0.5)] ${small ? "size-[42px] text-[22px]" : "size-11 text-2xl"}`}
       >
         ॐ
       </span>
@@ -37,7 +37,7 @@ export function Logo({ small = false }: { small?: boolean }) {
 
 export function Announcement() {
   return (
-    <div className="flex flex-wrap justify-center gap-3 bg-announce px-6 py-2.5 text-center text-sm tracking-[0.04em] text-body">
+    <div className="stage flex flex-wrap justify-center gap-3 bg-announce px-6 py-2.5 text-center text-sm tracking-[0.04em] text-body">
       <span>Genuine Rudraksha from Nepal</span>
       {site.announcement && (
         <>

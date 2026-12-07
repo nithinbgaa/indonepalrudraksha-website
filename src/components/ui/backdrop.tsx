@@ -23,9 +23,9 @@ export function Backdrop({
     <div
       aria-hidden="true"
       lang="sa"
-      className="pointer-events-none absolute inset-0 overflow-hidden font-mantra leading-[1.2] whitespace-nowrap text-black/[0.22]"
+      className="pointer-events-none absolute inset-0 overflow-hidden font-mantra leading-[1.2] whitespace-nowrap text-[rgba(94,22,8,0.14)]"
     >
-      <svg width="100%" height="100%" className="absolute inset-0 opacity-55 mix-blend-multiply">
+      <svg width="100%" height="100%" className="absolute inset-0 opacity-30 mix-blend-multiply">
         {blot && (
           <filter id={`b${id}`}>
             <feTurbulence type="fractalNoise" baseFrequency="0.006 0.012" numOctaves={3} seed={seed} />

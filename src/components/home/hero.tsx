@@ -2,20 +2,43 @@
 
 import Link from "next/link";
 
-// Scroll-driven hero: abhishekam on the Shivalinga → one drop → zoom → falls onto Om → the words.
-// Ported from design/source/Hero.dc.html. The design scrolled inside the hero; here the section is
-// tall (frame height × 2.5, set in globals.css so anchors below it land correctly before any script
-// runs) with a sticky inner frame, and progress comes from the page scroll.
+// Hero: abhishekam on the Shivalinga → one drop → zoom → falls onto Om → the words.
+// Ported from design/source/Hero.dc.html. Since 2026-12-07 (founder's request) it plays by itself on load,
+// with no scrolling: the Shivalinga alone for HOLD_MS, then the whole timeline over PLAY_MS, then it rests
+// on the final frame. "Skip" jumps to the end. The section is one frame tall (on phones, just tall enough
+// for the final words). Colours: a warm night stage with golden light (`stage` class, 2026-12-07).
 //
 // Smoothness: React renders the layout once (and again only on resize). Each animation frame then
 // writes only `transform` and `opacity` on a fixed set of elements, which the browser's compositor
-// handles without repainting. The shown progress eases towards the scroll position, so mouse-wheel
-// steps and phone flicks flow instead of jumping.
-// With reduced motion the final frame shows straight away and the section is one screen tall.
+// handles without repainting.
+// With reduced motion the final frame shows straight away.
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LINGAM_SVG } from "@/components/art/lingam-markup";
 import { asset } from "@/lib/asset";
+
+// The Shivalinga drawing was made in icy blues; recolour it to the site's golden light.
+const WARM: Record<string, string> = {
+  "#5FA8DA": "#E8A64A",
+  "#2A6390": "#9A5A1E",
+  "#1E4E74": "#5A2410",
+  "#F2FBFF": "#FFF8EC",
+  "#8EC9EE": "#F2C477",
+  "#D6F1FF": "#FFEFD2",
+  "#6FB6E6": "#D9963E",
+  "#B4E2FA": "#F7D79C",
+  "#CFE6F0": "#F6E2BE",
+  "#E4F5FF": "#FFF3DC",
+  "#BFE0F2": "#FBE3B0",
+  "#EAF4FA": "#FFF6E6",
+  "#DDF0FA": "#FCEBCB",
+  "#8EC3E0": "#F0C477",
+  "#F2FAFF": "#FFF8EC",
+  "#BDE6FB": "#F9DDA8",
+  "#9CCBEB": "#EFC27C",
+  "#4F86AD": "#B4823F",
+};
+const LINGAM_WARM = LINGAM_SVG.replace(/#[0-9A-F]{6}/gi, (c) => WARM[c.toUpperCase()] ?? c);
 
 const Lingam = memo(function Lingam() {
   const ref = useRef<HTMLDivElement>(null);
@@ -23,7 +46,7 @@ const Lingam = memo(function Lingam() {
     const svg = ref.current?.querySelector("svg");
     if (svg && window.matchMedia("(prefers-reduced-motion: reduce)").matches) svg.pauseAnimations();
   }, []);
-  return <div ref={ref} dangerouslySetInnerHTML={{ __html: LINGAM_SVG }} />;
+  return <div ref={ref} dangerouslySetInnerHTML={{ __html: LINGAM_WARM }} />;
 });
 
 const MANTRAS = [
@@ -34,7 +57,8 @@ const MANTRAS = [
   { t: "ॐ नमो भगवते रुद्राय", top: "84%", left: "6%", s: 36, r: -2 },
 ];
 const SPLASH_DEG = [12, 36, 60, 84, 104, 128, 152, 172];
-const SMOOTH_MS = 90; // how quickly the shown progress catches up with the scroll
+const HOLD_MS = 1600; // the Shivalinga alone, receiving water, before the drop separates
+const PLAY_MS = 7200; // the drop's journey and the words appearing
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -158,7 +182,6 @@ function frameAt(prog: number, L: Layout) {
     items: [item(1), item(2), item(3), item(4)],
     t4: seg(0.92, 1),
     iO: seg(0.8, 0.94),
-    hint: 1 - seg(0, 0.05),
   };
 }
 
@@ -185,9 +208,11 @@ export function Hero() {
   const dropEl = useRef<HTMLDivElement>(null);
   const dropGlowEl = useRef<HTMLDivElement>(null);
   const shown = useRef(0); // progress currently drawn
+  const elapsed = useRef(0); // ms of animation played (pauses with the tab)
+  const [finished, setFinished] = useState(false);
 
-  // Phones: the final words end well above the bottom of the frame (no "Choose your Mukhi" row there),
-  // so the section is pulled up by the empty space and the trust strip follows the buttons closely.
+  // Phones: the final words end well above the bottom of the screen (no "Choose your Mukhi" row there),
+  // so the frame is only as tall as the words need and the trust strip follows the buttons closely.
   useEffect(() => {
     const el = textRef.current;
     if (!el) return;
@@ -214,11 +239,16 @@ export function Hero() {
   }, []);
 
   const W = dims?.w ?? 1440;
-  const H = dims?.h ?? 900;
+  const H0 = dims?.h ?? 900;
   const reduced = dims?.reduced ?? false;
+  const narrow = W < 860;
+  // on phones the text's top (Ty) doesn't depend on the height, so the frame can fit the words exactly
+  const H = useMemo(() => {
+    if (!narrow || !textH) return H0;
+    return Math.min(H0, Math.round(layoutFor(W, H0).Ty + textH + 44));
+  }, [narrow, textH, W, H0]);
   const L = useMemo(() => layoutFor(W, H), [W, H]);
-  const live = !!dims;
-  const trim = live && L.narrow && textH ? Math.max(0, Math.round(H - (L.Ty + textH) - 44)) : 0;
+  const live = !!dims && (!narrow || textH > 0);
 
   /** Write one frame: transforms and opacities only. */
   const draw = useCallback(
@@ -244,12 +274,12 @@ export function Hero() {
       if (focusEl.current) {
         focusEl.current.style.opacity = String(f.fO * 0.9);
         if (f.fO > 0)
-          focusEl.current.style.background = `radial-gradient(circle at ${f.dX}px ${f.dY}px, rgba(4,9,16,0) 0px, rgba(4,9,16,0) ${f.fR}px, rgba(4,9,16,0.85) ${f.fR + 320}px)`;
+          focusEl.current.style.background = `radial-gradient(circle at ${f.dX}px ${f.dY}px, rgba(30,10,3,0) 0px, rgba(30,10,3,0) ${f.fR}px, rgba(30,10,3,0.85) ${f.fR + 320}px)`;
       }
-      set(hintEl.current, reduced ? 0 : f.hint);
+      set(hintEl.current, reduced || prog >= 1 ? 0 : 1 - f.t4);
       set(paintEl.current, f.iO, `translate3d(0,-50%,0) scale(${0.94 + 0.06 * ease(f.iO)})`);
       set(omRowEl.current, f.omO);
-      if (omEl.current) omEl.current.style.color = f.hit > 0.05 ? "#FFFFFF" : "#8EC3E0";
+      if (omEl.current) omEl.current.style.color = f.hit > 0.05 ? "#FFFFFF" : "#F2C477";
       set(omGlowEl.current, Math.min(0.9, 0.2 + 0.7 * f.burst + 0.15 * f.hit), `scale(${0.6 + 0.8 * f.burst})`);
       f.items.forEach((o, i) => set(itemEls.current[i], o, `translate3d(${36 * (1 - o)}px,0,0)`));
       if (textRef.current) textRef.current.style.pointerEvents = f.t4 > 0.5 ? "auto" : "none";
@@ -289,47 +319,45 @@ export function Hero() {
     draw(reduced ? 1 : shown.current);
   });
 
-  // follow the scroll, easing the drawn progress towards it
+  // play by itself: hold on the Shivalinga, then run the timeline once and rest on the final frame
   useEffect(() => {
-    if (!dims || dims.reduced) return;
+    if (!dims || !live) return;
+    const end = () => {
+      elapsed.current = HOLD_MS + PLAY_MS;
+      shown.current = 1;
+      draw(1);
+      setFinished(true);
+    };
+    // reduced motion, or the visitor arrived further down the page (e.g. /#collection): show the end
+    if (dims.reduced || elapsed.current >= HOLD_MS + PLAY_MS || window.scrollY > dims.h / 2) {
+      end();
+      return;
+    }
     let raf = 0,
-      last = 0,
-      target = shown.current;
-    const readTarget = () => {
-      const el = sectionRef.current;
-      if (!el) return target;
-      const max = el.offsetHeight - dims.h;
-      return max > 0 ? clamp(-el.getBoundingClientRect().top / max, 0, 1) : 0;
-    };
+      last = 0;
     const tick = (ts: number) => {
-      const dt = last ? Math.min(64, ts - last) : 16;
+      const dt = last ? Math.min(64, ts - last) : 16; // a hidden tab pauses rather than skipping ahead
       last = ts;
-      target = readTarget();
-      const k = 1 - Math.exp(-dt / SMOOTH_MS);
-      let next = shown.current + (target - shown.current) * k;
-      if (Math.abs(target - next) < 0.0004) next = target;
-      if (next !== shown.current) {
-        shown.current = next;
-        draw(next);
-      }
-      raf = next === target ? 0 : requestAnimationFrame(tick);
-      if (!raf) last = 0;
+      elapsed.current += dt;
+      const p = clamp((elapsed.current - HOLD_MS) / PLAY_MS, 0, 1);
+      shown.current = p;
+      draw(p);
+      if (p < 1) raf = requestAnimationFrame(tick);
+      else setFinished(true);
     };
-    const kick = () => {
-      if (!raf) raf = requestAnimationFrame(tick);
-    };
-    // land exactly on the current position at start (no catch-up animation on load)
-    shown.current = readTarget();
-    draw(shown.current);
-    window.addEventListener("scroll", kick, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", kick);
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, [dims, draw]);
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [dims, live, draw]);
 
-  // A link like /#collection is followed before the trim is known; re-land on it whenever the trim
-  // settles during the first few seconds (fonts loading can change it), unless the visitor has scrolled.
+  const skip = () => {
+    elapsed.current = HOLD_MS + PLAY_MS;
+    shown.current = 1;
+    draw(1);
+    setFinished(true);
+  };
+
+  // A link like /#collection is followed before the hero's height is known; re-land on it whenever the
+  // height settles during the first few seconds (fonts loading can change it), unless the visitor has scrolled.
   const mountedAt = useRef(0);
   const userScrolled = useRef(false);
   useEffect(() => {
@@ -346,12 +374,12 @@ export function Hero() {
   }, []);
   useEffect(() => {
     const hash = window.location.hash;
-    if (!trim || hash.length < 2 || userScrolled.current || performance.now() - mountedAt.current > 4000) return;
+    if (!live || hash.length < 2 || userScrolled.current || performance.now() - mountedAt.current > 4000) return;
     const id = requestAnimationFrame(() =>
       document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: "instant" }),
     );
     return () => cancelAnimationFrame(id);
-  }, [trim]);
+  }, [H, live]);
 
   const layer = { willChange: "transform, opacity" } as const;
 
@@ -360,14 +388,14 @@ export function Hero() {
       ref={sectionRef}
       id="top"
       aria-label="Abhishekam — the sacred tears of Shiva"
-      className="hero-tall relative bg-ground"
-      style={{ marginBottom: -trim }}
+      className="stage relative bg-ground"
     >
       <div
         ref={frameRef}
-        className="hero-frame sticky top-0 overflow-hidden"
+        className="hero-frame relative overflow-hidden"
         style={{
-          background: "radial-gradient(ellipse 60% 60% at 50% 45%, #1E4E74 0%, #0F2A44 45%, #0B1A29 100%)",
+          height: narrow && textH ? H : undefined,
+          background: "radial-gradient(ellipse 60% 60% at 50% 45%, #6E2C10 0%, #45190A 45%, #2E1207 100%)",
           visibility: live ? "visible" : "hidden",
           contain: "layout paint",
         }}
@@ -434,20 +462,18 @@ export function Hero() {
           style={{ opacity: 0, willChange: "opacity" }}
         />
 
-        {/* side hint */}
-        <div
-          ref={hintEl}
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 right-[22px] flex -translate-y-1/2 flex-col items-center gap-3.5 text-line"
-        >
-          <span className="text-[12px] tracking-[0.34em] uppercase [writing-mode:vertical-rl]">Scroll down</span>
-          <svg width="12" height="72" viewBox="0 0 12 72">
-            <line x1="6" y1="0" x2="6" y2="72" stroke="#4F86AD" strokeWidth={1} />
-            <circle cx="6" cy="6" r="3" fill="#BFE0F2">
-              <animate attributeName="cy" values="6;66;6" dur="2.6s" repeatCount="indefinite" />
-            </circle>
-          </svg>
-        </div>
+        {/* skip: jump to the final frame (the animation runs for about 9 seconds) */}
+        {!finished && !reduced && (
+          <div ref={hintEl} className="absolute right-4 bottom-4 z-10 sm:right-6 sm:bottom-6">
+            <button
+              type="button"
+              onClick={skip}
+              className="min-h-11 rounded-full border border-edge bg-[rgba(20,6,2,0.45)] px-5 text-[15px] tracking-[0.08em] text-chalk"
+            >
+              Skip ›
+            </button>
+          </div>
+        )}
 
         {/* 4 · Shiva, the painting, melting into the blue */}
         <div
@@ -460,7 +486,7 @@ export function Hero() {
             className="absolute -inset-x-[15%] -inset-y-[45%]"
             style={{
               background:
-                "radial-gradient(ellipse 50% 50% at 50% 50%, rgba(95,168,218,0.28) 0%, rgba(95,168,218,0) 72%)",
+                "radial-gradient(ellipse 50% 50% at 50% 50%, rgba(240,170,80,0.26) 0%, rgba(240,170,80,0) 72%)",
             }}
           />
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -469,6 +495,8 @@ export function Hero() {
             alt="Chalk painting of Lord Shiva in meditation, eyes closed, a crescent moon in his hair and a trishul beside him"
             className="relative block size-full object-cover"
             style={{
+              // the chalk painting is pale blue; tone it gold to match the stage (painted once, not per frame)
+              filter: "sepia(1) saturate(1.5) hue-rotate(-8deg) brightness(1.08)",
               WebkitMaskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 58%, transparent 100%)",
               maskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 58%, transparent 100%)",
             }}
@@ -501,13 +529,13 @@ export function Hero() {
                 className="absolute top-1/2 left-1/2 -mt-[40px] -ml-[40px] size-[80px] rounded-full"
                 style={{
                   ...layer,
-                  background: "radial-gradient(circle, rgba(190,230,255,0.75) 0%, rgba(190,230,255,0) 65%)",
+                  background: "radial-gradient(circle, rgba(255,222,160,0.8) 0%, rgba(255,222,160,0) 65%)",
                 }}
               />
               <span
                 ref={omEl}
                 className="relative"
-                style={{ color: "#8EC3E0", textShadow: "0 0 10px rgba(190,230,255,0.95)" }}
+                style={{ color: "#F2C477", textShadow: "0 0 10px rgba(255,222,160,0.95)" }}
               >
                 ॐ
               </span>
@@ -523,7 +551,7 @@ export function Hero() {
               ...layer,
               opacity: 0,
               fontSize: L.h1,
-              textShadow: "0 0 28px rgba(120,190,235,0.38), 0 2px 2px rgba(2,6,10,0.6)",
+              textShadow: "0 0 28px rgba(255,190,100,0.35), 0 2px 2px rgba(20,6,2,0.6)",
             }}
           >
             The sacred tears of Shiva, from the hills of Nepal.
@@ -552,8 +580,8 @@ export function Hero() {
                   key={n}
                   href={`/rudraksha/${n}-mukhi/`}
                   aria-label={`${n} Mukhi Rudraksha`}
-                  className="flex size-11 items-center justify-center rounded-full border border-edge font-display text-base text-chalk no-underline shadow-[0_0_12px_rgba(120,190,235,0.25)] hover:border-chalk hover:text-white"
-                  style={{ background: "radial-gradient(circle at 40% 35%, #13304A 0%, #04080D 75%)" }}
+                  className="flex size-11 items-center justify-center rounded-full border border-edge font-display text-base text-chalk no-underline shadow-[0_0_12px_rgba(255,190,100,0.22)] hover:border-chalk hover:text-white"
+                  style={{ background: "radial-gradient(circle at 40% 35%, #6A2A10 0%, #1E0A04 75%)" }}
                 >
                   {n}
                 </Link>
@@ -569,7 +597,7 @@ export function Hero() {
           >
             <a
               href="#collection"
-              className="inline-flex min-h-11 items-center rounded-full bg-saffron px-7 py-3.5 text-[17px] font-semibold text-on-saffron no-underline shadow-[0_0_24px_rgba(120,190,235,0.3)] hover:bg-[#EBAA63] hover:text-on-saffron"
+              className="inline-flex min-h-11 items-center rounded-full bg-saffron px-7 py-3.5 text-[17px] font-semibold text-on-saffron no-underline shadow-[0_0_24px_rgba(255,190,100,0.3)] hover:bg-[#F5BC5C] hover:text-on-saffron"
             >
               Explore the collection
             </a>
@@ -590,19 +618,19 @@ export function Hero() {
             top: L.omY + 18,
             opacity: 0,
             background:
-              "radial-gradient(ellipse at 50% 50%, rgba(220,242,255,0.9) 0%, rgba(150,210,245,0.35) 55%, rgba(150,210,245,0) 100%)",
+              "radial-gradient(ellipse at 50% 50%, rgba(255,244,220,0.9) 0%, rgba(245,200,120,0.35) 55%, rgba(245,200,120,0) 100%)",
           }}
         />
         <div
           ref={rip1El}
           aria-hidden="true"
-          className="pointer-events-none absolute size-[90px] rounded-full border-2 border-[rgba(200,235,255,0.9)] shadow-[0_0_24px_rgba(150,210,245,0.6)]"
+          className="pointer-events-none absolute size-[90px] rounded-full border-2 border-[rgba(255,230,180,0.9)] shadow-[0_0_24px_rgba(245,200,120,0.6)]"
           style={{ ...layer, left: L.omX, top: L.omY, opacity: 0 }}
         />
         <div
           ref={rip2El}
           aria-hidden="true"
-          className="pointer-events-none absolute size-[90px] rounded-full border-[1.5px] border-[rgba(200,235,255,0.8)]"
+          className="pointer-events-none absolute size-[90px] rounded-full border-[1.5px] border-[rgba(255,230,180,0.8)]"
           style={{ ...layer, left: L.omX, top: L.omY, opacity: 0 }}
         />
         {SPLASH_DEG.map((_, k) => (
@@ -612,7 +640,7 @@ export function Hero() {
               splashEls.current[k] = el;
             }}
             aria-hidden="true"
-            className="pointer-events-none absolute rounded-full shadow-[0_0_8px_rgba(160,215,245,0.8)]"
+            className="pointer-events-none absolute rounded-full shadow-[0_0_8px_rgba(250,210,140,0.8)]"
             style={{
               ...layer,
               left: L.omX - (k % 2 ? 2.5 : 3.5),
@@ -620,7 +648,7 @@ export function Hero() {
               width: k % 2 ? 5 : 7,
               height: (k % 2 ? 5 : 7) * 1.15,
               opacity: 0,
-              background: "radial-gradient(circle at 35% 35%, #FFFFFF 0%, #BFE6FB 45%, #4F97CC 100%)",
+              background: "radial-gradient(circle at 35% 35%, #FFFFFF 0%, #FBE3B0 45%, #C98A35 100%)",
             }}
           />
         ))}
@@ -634,7 +662,7 @@ export function Hero() {
             ...layer,
             opacity: 0,
             background:
-              "radial-gradient(circle, rgba(160,215,245,0.55) 0%, rgba(160,215,245,0.18) 45%, rgba(160,215,245,0) 70%)",
+              "radial-gradient(circle, rgba(255,215,150,0.55) 0%, rgba(255,215,150,0.18) 45%, rgba(255,215,150,0) 70%)",
           }}
         />
         <div
@@ -647,15 +675,15 @@ export function Hero() {
             <defs>
               <radialGradient id="heroDrop" cx="0.42" cy="0.66" r="0.62">
                 <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.95" />
-                <stop offset="0.35" stopColor="#CFEFFF" stopOpacity="0.7" />
-                <stop offset="0.78" stopColor="#4F97CC" stopOpacity="0.55" />
-                <stop offset="1" stopColor="#B4E2FA" stopOpacity="0.95" />
+                <stop offset="0.35" stopColor="#FFF0D0" stopOpacity="0.75" />
+                <stop offset="0.78" stopColor="#D9A04A" stopOpacity="0.6" />
+                <stop offset="1" stopColor="#FBE3B0" stopOpacity="0.95" />
               </radialGradient>
             </defs>
             <path
               d="M50 0 C66 34 92 62 92 88 C92 113 73 132 50 132 C27 132 8 113 8 88 C8 62 34 34 50 0 Z"
               fill="url(#heroDrop)"
-              stroke="#E4F5FF"
+              stroke="#FFF6E4"
               strokeWidth={1.2}
               strokeOpacity={0.8}
             />

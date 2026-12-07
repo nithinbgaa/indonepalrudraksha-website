@@ -42,7 +42,7 @@ export default function HowToWear() {
           </thead>
           <tbody>
             {beads.map((b) => (
-              <tr key={b.slug} className="border-b border-[rgba(142,195,224,0.12)]">
+              <tr key={b.slug} className="border-b border-[rgba(92,40,10,0.12)]">
                 <td className="py-2 pr-4">
                   <Link href={`/rudraksha/${b.slug}/`}>{b.short}</Link>
                 </td>

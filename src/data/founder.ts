@@ -21,13 +21,27 @@ export const founderBio = [
 ];
 
 export const founderSlides: FounderSlide[] = [
-  // The two award photos open the slideshow (2026-11-23), before the photos with public figures.
-  { id: "07", caption: "At the Best Rudraksha Organisation award ceremony", review: "D", published: true },
-  { id: "13", caption: "At an award ceremony with delegates in Dubai", review: "D", published: true },
+  // Order set by the founder (2026-12-07): Narendra Modi, Manmohan Singh, Pratibha Patil, Chandrababu Naidu,
+  // then other national and state leaders, Chinna Jeeyar Swami, the two award photos, and film personalities.
+  // Captions stay neutral ("At a public event"); names are kept only in `person`.
   {
     id: "01",
     caption: "At a public event",
     person: "Narendra Modi, Prime Minister of India",
+    review: "A",
+    published: true,
+  },
+  {
+    id: "03",
+    caption: "At a public event",
+    person: "Dr. Manmohan Singh, former Prime Minister of India",
+    review: "A",
+    published: true,
+  },
+  {
+    id: "06",
+    caption: "At a public event",
+    person: "Pratibha Patil, former President of India",
     review: "A",
     published: true,
   },
@@ -39,9 +53,16 @@ export const founderSlides: FounderSlide[] = [
     published: true,
   },
   {
-    id: "03",
+    id: "11",
     caption: "At a public event",
-    person: "Dr. Manmohan Singh, former Prime Minister of India",
+    person: "Dr. Venkaiah Naidu, former Vice President of India",
+    review: "A",
+    published: true,
+  },
+  {
+    id: "15",
+    caption: "At a public event",
+    person: "K. Rosaiah, former Chief Minister of Andhra Pradesh and former Governor of Tamil Nadu",
     review: "A",
     published: true,
   },
@@ -53,42 +74,17 @@ export const founderSlides: FounderSlide[] = [
     published: true,
   },
   {
-    id: "05",
-    caption: "At a public event",
-    person: "K.T. Rama Rao, former IT Minister of Telangana",
-    review: "B",
-    published: true,
-  },
-  {
-    id: "06",
-    caption: "At a public event",
-    person: "Pratibha Patil, former President of India",
-    review: "A",
-    published: true,
-  },
-  { id: "08", caption: "At a public event", person: "actress Tamannaah", review: "C", published: true },
-  {
     id: "09",
     caption: "At a public event",
     person: "B.S. Yediyurappa, former Chief Minister of Karnataka",
     review: "B",
     published: true,
   },
-  { id: "10", caption: "At a public event", person: "actress Kajal", review: "C", published: true },
   {
-    id: "11",
+    id: "05",
     caption: "At a public event",
-    person: "Dr. Venkaiah Naidu, former Vice President of India",
-    review: "A",
-    published: true,
-  },
-  { id: "12", caption: "At a public event", person: "actor Abhay Deol", review: "C", published: true },
-  { id: "14", caption: "At a public event", person: "actress Priyanka Chopra", review: "C", published: true },
-  {
-    id: "15",
-    caption: "At a public event",
-    person: "K. Rosaiah, former Chief Minister of Andhra Pradesh and former Governor of Tamil Nadu",
-    review: "A",
+    person: "K.T. Rama Rao, former IT Minister of Telangana",
+    review: "B",
     published: true,
   },
   {
@@ -99,6 +95,12 @@ export const founderSlides: FounderSlide[] = [
     published: true,
   },
   { id: "17", caption: "At a public event", person: "Chinna Jeeyar Swami", review: "D", published: true },
+  { id: "07", caption: "At the Best Rudraksha Organisation award ceremony", review: "D", published: true },
+  { id: "13", caption: "At an award ceremony with delegates in Dubai", review: "D", published: true },
+  { id: "14", caption: "At a public event", person: "actress Priyanka Chopra", review: "C", published: true },
+  { id: "08", caption: "At a public event", person: "actress Tamannaah", review: "C", published: true },
+  { id: "10", caption: "At a public event", person: "actress Kajal", review: "C", published: true },
+  { id: "12", caption: "At a public event", person: "actor Abhay Deol", review: "C", published: true },
 ];
 
 export const publishedFounderSlides = founderSlides.filter((s) => s.published);

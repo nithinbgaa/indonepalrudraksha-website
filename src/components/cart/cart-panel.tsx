@@ -77,8 +77,8 @@ export function CartPanel() {
   return (
     <Modal open={cart.isOpen} onClose={close} label="Your cart" className="ml-auto h-dvh w-full max-w-[460px]">
       <div
-        className="flex h-full flex-col border-l border-[rgba(142,195,224,0.3)] text-left shadow-[-20px_0_60px_rgba(0,0,0,0.5)]"
-        style={{ background: "radial-gradient(ellipse 90% 40% at 50% 0%, #173E5E 0%, #0B1A29 70%)" }}
+        className="flex h-full flex-col border-l border-[rgba(92,40,10,0.3)] text-left shadow-[-20px_0_60px_rgba(60,22,4,0.25)]"
+        style={{ background: "radial-gradient(ellipse 90% 40% at 50% 0%, #F0C47A 0%, #D39C49 70%)" }}
       >
         <div className="flex items-center justify-between gap-3 border-b border-hairline px-6 py-[22px]">
           <div className="flex flex-col">
@@ -113,12 +113,12 @@ export function CartPanel() {
                 return (
                   <div
                     key={`${l.slug}:${l.size}`}
-                    className="flex items-center gap-3.5 border-b border-[rgba(142,195,224,0.18)] py-4"
+                    className="flex items-center gap-3.5 border-b border-[rgba(92,40,10,0.18)] py-4"
                   >
                     <span
                       aria-hidden="true"
-                      className="flex size-14 flex-none items-center justify-center rounded-full border border-[rgba(142,195,224,0.5)] font-deva text-2xl leading-none text-chalk"
-                      style={{ background: "radial-gradient(circle at 50% 42%, #1B3F60 0%, #07111B 100%)" }}
+                      className="stage flex size-14 flex-none items-center justify-center rounded-full border border-[rgba(242,196,119,0.55)] font-deva text-2xl leading-none text-chalk"
+                      style={{ background: "radial-gradient(circle at 50% 42%, #7A2E12 0%, #2E1207 100%)" }}
                     >
                       {l.bead.numeral}
                     </span>
@@ -168,7 +168,7 @@ export function CartPanel() {
                       type="button"
                       onClick={() => cart.remove(l.slug, l.size)}
                       aria-label={`Remove ${name} from cart`}
-                      className="flex size-11 flex-none items-center justify-center rounded-full border border-[rgba(142,195,224,0.3)] bg-transparent text-delete"
+                      className="flex size-11 flex-none items-center justify-center rounded-full border border-[rgba(92,40,10,0.3)] bg-transparent text-delete"
                     >
                       <Trash size={18} />
                     </button>
@@ -186,7 +186,7 @@ export function CartPanel() {
                       id="cart-add"
                       value={pickedVal}
                       onChange={(e) => setPicked(e.target.value)}
-                      className="min-h-[46px] min-w-0 flex-1 rounded-xl border border-[rgba(142,195,224,0.35)] bg-ground px-3 text-base text-heading"
+                      className="min-h-[46px] min-w-0 flex-1 rounded-xl border border-[rgba(92,40,10,0.35)] bg-ground px-3 text-base text-heading"
                     >
                       {available.map((a) => (
                         <option key={a.value} value={a.value}>
@@ -201,7 +201,7 @@ export function CartPanel() {
                         if (slug) cart.add(slug, size as BeadSize, 1);
                         setPicked("");
                       }}
-                      className="flex min-h-[46px] flex-none items-center gap-1.5 rounded-xl border border-line bg-[rgba(95,168,218,0.2)] px-[18px] text-base text-heading"
+                      className="flex min-h-[46px] flex-none items-center gap-1.5 rounded-xl border border-line bg-[rgba(255,240,210,0.50)] px-[18px] text-base text-heading"
                     >
                       <Plus size={16} />
                       Add
@@ -211,7 +211,7 @@ export function CartPanel() {
               )}
             </div>
 
-            <div className="flex flex-col gap-3.5 border-t border-hairline bg-[rgba(5,12,20,0.5)] px-6 pt-[18px] pb-6">
+            <div className="flex flex-col gap-3.5 border-t border-hairline bg-[rgba(255,243,220,0.5)] px-6 pt-[18px] pb-6">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-muted">Subtotal · {plural(cart.count, "item")}</span>
                 <span className="font-display text-2xl text-heading">{inr(cart.total)}</span>
@@ -260,7 +260,7 @@ export function CartPanel() {
           <div role="status" className="flex flex-1 flex-col items-center justify-center gap-3.5 px-7 py-8 text-center">
             <span
               aria-hidden="true"
-              className="flex size-[68px] items-center justify-center rounded-full border border-line text-heading shadow-[0_0_24px_rgba(140,200,240,0.45)]"
+              className="flex size-[68px] items-center justify-center rounded-full border border-line text-heading shadow-[0_0_24px_rgba(90,35,8,0.22)]"
             >
               <Check size={30} />
             </span>
