@@ -57,8 +57,8 @@ const MANTRAS = [
   { t: "ॐ नमो भगवते रुद्राय", top: "84%", left: "6%", s: 36, r: -2 },
 ];
 const SPLASH_DEG = [12, 36, 60, 84, 104, 128, 152, 172];
-const HOLD_MS = 1600; // the Shivalinga alone, receiving water, before the drop separates
-const PLAY_MS = 7200; // the drop's journey and the words appearing
+const HOLD_MS = 700; // the Shivalinga alone, receiving water, before the drop separates
+const PLAY_MS = 3800; // the drop's journey and the words appearing
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -462,7 +462,7 @@ export function Hero() {
           style={{ opacity: 0, willChange: "opacity" }}
         />
 
-        {/* skip: jump to the final frame (the animation runs for about 9 seconds) */}
+        {/* skip: jump to the final frame (the animation runs for about 4.5 seconds) */}
         {!finished && !reduced && (
           <div ref={hintEl} className="absolute right-4 bottom-4 z-10 sm:right-6 sm:bottom-6">
             <button

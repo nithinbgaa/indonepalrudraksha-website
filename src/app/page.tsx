@@ -82,6 +82,18 @@ export default function Home() {
         </noscript>
         <Hero />
 
+        {/* Founder, straight under the hero (founder's request, 2026-12-07) */}
+        <section
+          id="founder"
+          className="stage relative scroll-mt-4 overflow-hidden border-y border-hairline text-body"
+          style={{ background: "radial-gradient(ellipse 60% 70% at 25% 50%, #5E2611 0%, #2E1207 70%)" }}
+        >
+          <Backdrop id="fd" />
+          <div className="relative mx-auto max-w-[1200px] px-4 py-24 sm:px-6">
+            <FounderCarousel />
+          </div>
+        </section>
+
         {/* Trust strip */}
         <section aria-label="Our assurances" className="relative z-[1] border-y border-hairline bg-deep">
           <div className="mx-auto grid max-w-[1200px] grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-x-8 gap-y-[18px] px-6 py-[26px]">
@@ -160,18 +172,6 @@ export default function Home() {
         </section>
 
         <ConsultSection />
-
-        {/* Founder */}
-        <section
-          id="founder"
-          className="stage relative scroll-mt-4 overflow-hidden border-y border-hairline text-body"
-          style={{ background: "radial-gradient(ellipse 60% 70% at 25% 50%, #5E2611 0%, #2E1207 70%)" }}
-        >
-          <Backdrop id="fd" />
-          <div className="relative mx-auto max-w-[1200px] px-4 py-24 sm:px-6">
-            <FounderCarousel />
-          </div>
-        </section>
 
         {/* Promise */}
         <section

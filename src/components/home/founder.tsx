@@ -79,7 +79,7 @@ export function FounderCarousel() {
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(340px,100%),1fr))] items-start gap-x-14 gap-y-10">
       {/* photos */}
       <div
-        className="order-2 flex min-w-0 flex-col gap-4 lg:order-1"
+        className="order-1 flex min-w-0 flex-col gap-4"
         onMouseEnter={() => setHolding(true)}
         onMouseLeave={() => setHolding(false)}
         onFocus={() => setHolding(true)}
@@ -145,7 +145,7 @@ export function FounderCarousel() {
       </div>
 
       {/* words */}
-      <div className="order-1 flex min-w-0 flex-col gap-6 lg:order-2">
+      <div className="order-2 flex min-w-0 flex-col gap-6">
         <div className="flex flex-col gap-2.5">
           <span className="text-[13px] tracking-[0.3em] text-line uppercase">Founder&apos;s word</span>
           <h2 className="m-0 font-display text-[clamp(30px,3.4vw,42px)] leading-[1.15] font-normal text-heading">
