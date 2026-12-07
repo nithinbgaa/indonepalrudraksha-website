@@ -195,3 +195,43 @@
     visibility: visible;
   }
 }
+
+/* "Scroll to explore" cue (scroll-cue.tsx): rises in, chevrons bounce, a ring pulses. */
+.cue-enter {
+  animation: cue-enter 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.cue-bounce {
+  animation: cue-bounce 1.4s ease-in-out infinite;
+}
+.cue-ring {
+  animation: cue-ring 1.8s ease-out infinite;
+}
+@keyframes cue-enter {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes cue-bounce {
+  0%,
+  100% {
+    transform: translateY(-2px);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+@keyframes cue-ring {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}

@@ -5,6 +5,7 @@ import { SiteFooter } from "@/components/layout/footer";
 import { Backdrop, SectionHead } from "@/components/ui/backdrop";
 import { Mountains, Shield, Truck, WhatsAppIcon } from "@/components/ui/icons";
 import { Hero } from "@/components/home/hero";
+import { ScrollCue } from "@/components/home/scroll-cue";
 import { Collection } from "@/components/home/collection";
 import { MalaCollection } from "@/components/home/malas";
 import { ConsultSection } from "@/components/home/consult-section";
@@ -81,6 +82,7 @@ export default function Home() {
           <style>{`#top>div{visibility:visible!important}`}</style>
         </noscript>
         <Hero />
+        <ScrollCue />
 
         {/* Founder, straight under the hero (founder's request, 2026-12-07) */}
         <section

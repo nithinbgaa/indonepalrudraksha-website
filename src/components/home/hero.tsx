@@ -391,6 +391,7 @@ export function Hero() {
       if (userScrolled.current || window.scrollY > 40 || window.location.hash.length > 1) return;
       glided.current = true;
       document.getElementById("founder")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      window.dispatchEvent(new Event("inr:hero-glided")); // shows the "Scroll to explore" cue (scroll-cue.tsx)
     }, PAUSE_MS);
     return () => clearTimeout(t);
   }, [finished, reduced]);
