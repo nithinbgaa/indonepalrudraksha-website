@@ -75,7 +75,7 @@ export function Collection() {
             <article
               key={b.slug}
               id={`mukhi-${n}`}
-              className="flex w-[236px] flex-none snap-start scroll-ml-6 flex-col items-center gap-3.5 rounded-[18px] border border-[rgba(92,40,10,0.26)] bg-card px-5 pt-7 pb-5 text-center"
+              className="flex w-full flex-none snap-center flex-col sm:w-[236px] sm:snap-start sm:scroll-ml-6 items-center gap-3.5 rounded-[18px] border border-[rgba(92,40,10,0.26)] bg-card px-5 pt-7 pb-5 text-center"
             >
               <Link href={href} tabIndex={-1} aria-hidden="true" className="no-underline">
                 <div
@@ -123,7 +123,7 @@ export function Collection() {
           <article
             key={b.slug}
             id={`rare-${b.slug}`}
-            className="flex w-[236px] flex-none snap-start scroll-ml-6 flex-col items-center gap-3.5 rounded-[18px] border border-[rgba(92,40,10,0.26)] bg-card px-5 pt-7 pb-5 text-center"
+            className="flex w-full flex-none snap-center flex-col sm:w-[236px] sm:snap-start sm:scroll-ml-6 items-center gap-3.5 rounded-[18px] border border-[rgba(92,40,10,0.26)] bg-card px-5 pt-7 pb-5 text-center"
           >
             <div
               className="stage flex size-32 items-center justify-center rounded-full border border-[rgba(242,196,119,0.55)] shadow-[0_0_22px_rgba(90,35,8,0.18)]"

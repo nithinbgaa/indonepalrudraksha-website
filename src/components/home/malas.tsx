@@ -50,7 +50,7 @@ export function MalaCollection() {
         {items.map((m) => (
           <article
             key={m.slug}
-            className="flex w-[260px] flex-none snap-start scroll-ml-6 flex-col items-center gap-3 rounded-[18px] border border-[rgba(92,40,10,0.26)] bg-card p-5 text-center"
+            className="flex w-full flex-none snap-center flex-col sm:w-[260px] sm:snap-start sm:scroll-ml-6 items-center gap-3 rounded-[18px] border border-[rgba(92,40,10,0.26)] bg-card p-5 text-center"
           >
             <Link
               href={itemHref(m)}

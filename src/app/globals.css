@@ -127,9 +127,12 @@
 .rail::-webkit-scrollbar {
   display: none;
 }
-.rail-fade {
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 48px), transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 48px), transparent 100%);
+/* Soft edges only where several cards show at once; on phones one card fills the row and keeps its border. */
+@media (min-width: 640px) {
+  .rail-fade {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 48px), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 48px), transparent 100%);
+  }
 }
 
 .glow-heading {
