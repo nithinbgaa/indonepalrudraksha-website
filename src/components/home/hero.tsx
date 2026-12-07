@@ -5,7 +5,8 @@ import Link from "next/link";
 // Hero: abhishekam on the Shivalinga → one drop → zoom → falls onto Om → the words.
 // Ported from design/source/Hero.dc.html. Since 2026-12-07 (founder's request) it plays by itself on load,
 // with no scrolling: the Shivalinga alone for HOLD_MS, then the whole timeline over PLAY_MS, then it rests
-// on the final frame. "Skip" jumps to the end. The section is one frame tall (on phones, just tall enough
+// on the final frame for PAUSE_MS and the page glides down to the founder's photos (#founder) on its own,
+// unless the visitor has scrolled, tapped or typed by then. "Skip" jumps to the end. The section is one frame tall (on phones, just tall enough
 // for the final words). Colours: a warm night stage with golden light (`stage` class, 2026-12-07).
 //
 // Smoothness: React renders the layout once (and again only on resize). Each animation frame then
@@ -57,8 +58,9 @@ const MANTRAS = [
   { t: "ॐ नमो भगवते रुद्राय", top: "84%", left: "6%", s: 36, r: -2 },
 ];
 const SPLASH_DEG = [12, 36, 60, 84, 104, 128, 152, 172];
-const HOLD_MS = 700; // the Shivalinga alone, receiving water, before the drop separates
-const PLAY_MS = 3800; // the drop's journey and the words appearing
+const HOLD_MS = 500; // the Shivalinga alone, receiving water, before the drop separates
+const PLAY_MS = 3000; // the drop's journey and the words appearing
+const PAUSE_MS = 1900; // the finished words stay on screen this long, then the page glides to the founder's photos
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -333,6 +335,7 @@ export function Hero() {
       end();
       return;
     }
+    playedHere.current = true;
     let raf = 0,
       last = 0;
     const tick = (ts: number) => {
@@ -363,15 +366,34 @@ export function Hero() {
   useEffect(() => {
     mountedAt.current = performance.now();
     const mark = () => (userScrolled.current = true);
+    // a tap anywhere except "Skip" also counts (e.g. "Explore the collection" or a menu link)
+    const tap = (e: PointerEvent) => {
+      if (!(e.target as Element | null)?.closest?.("[data-hero-skip]")) userScrolled.current = true;
+    };
     window.addEventListener("wheel", mark, { passive: true, once: true });
     window.addEventListener("touchmove", mark, { passive: true, once: true });
     window.addEventListener("keydown", mark, { once: true });
+    window.addEventListener("pointerdown", tap, { passive: true });
     return () => {
       window.removeEventListener("wheel", mark);
       window.removeEventListener("touchmove", mark);
       window.removeEventListener("keydown", mark);
+      window.removeEventListener("pointerdown", tap);
     };
   }, []);
+
+  // after the words have shown for a moment, glide down to the founder's photos (once, never against the visitor)
+  const glided = useRef(false);
+  const playedHere = useRef(false); // the animation actually played on this visit (not skipped to the end on load)
+  useEffect(() => {
+    if (!finished || reduced || glided.current || !playedHere.current) return;
+    const t = setTimeout(() => {
+      if (userScrolled.current || window.scrollY > 40 || window.location.hash.length > 1) return;
+      glided.current = true;
+      document.getElementById("founder")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, PAUSE_MS);
+    return () => clearTimeout(t);
+  }, [finished, reduced]);
   useEffect(() => {
     const hash = window.location.hash;
     if (!live || hash.length < 2 || userScrolled.current || performance.now() - mountedAt.current > 4000) return;
@@ -462,11 +484,12 @@ export function Hero() {
           style={{ opacity: 0, willChange: "opacity" }}
         />
 
-        {/* skip: jump to the final frame (the animation runs for about 4.5 seconds) */}
+        {/* skip: jump to the final frame (the animation runs for about 3.5 seconds) */}
         {!finished && !reduced && (
           <div ref={hintEl} className="absolute right-4 bottom-4 z-10 sm:right-6 sm:bottom-6">
             <button
               type="button"
+              data-hero-skip
               onClick={skip}
               className="min-h-11 rounded-full border border-edge bg-[rgba(20,6,2,0.45)] px-5 text-[15px] tracking-[0.08em] text-chalk"
             >
