@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { site } from "@/data/site";
 import { whatsappLink } from "@/lib/format";
+import { asset } from "@/lib/asset";
 import { CookieSettingsButton } from "./consent";
 
 const link = "flex min-h-11 items-center text-body no-underline hover:text-heading lg:min-h-0 lg:py-0.5";
+
+// Credit for the studio that built and maintains the site: its logo, unchanged, on a cream badge.
+const CREDIT = { href: "https://begoodatai.com/private-ai/" };
 
 export function SiteFooter() {
   return (
@@ -97,13 +101,39 @@ export function SiteFooter() {
             advice.
           </p>
         </div>
-        <div className="flex flex-wrap justify-between gap-3 border-t border-[rgba(92,40,10,0.18)] pt-6 text-sm text-muted">
-          <span>
-            © {new Date().getFullYear()} {site.name}
-          </span>
-          <span lang="sa" className="font-deva text-line">
-            ॐ नमः शिवाय
-          </span>
+        <div className="flex flex-col gap-4 border-t border-[rgba(242,196,119,0.2)] pt-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <span>
+              © {new Date().getFullYear()} {site.name}
+            </span>
+            <span lang="sa" className="font-deva text-line">
+              ॐ नमः शिवाय
+            </span>
+          </div>
+          {/* Credit for the studio that built and maintains the site (added 2026-12-23 at Rado's request). */}
+          <a
+            href={CREDIT.href}
+            target="_blank"
+            rel="noopener"
+            data-conversion="none"
+            aria-label="Website built and maintained by BeGoodAtAI (opens in a new tab)"
+            className="group flex items-center gap-3 self-end no-underline! sm:self-auto"
+          >
+            <span className="text-right text-[12px] leading-tight tracking-[0.1em] text-muted uppercase group-hover:text-heading">
+              Website built and
+              <br className="sm:hidden" /> maintained by
+            </span>
+            <span className="rounded-lg bg-[#FFF8EC] px-2.5 py-1.5 transition-transform group-hover:-translate-y-0.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={asset("/images/begoodatai-logo.png")}
+                alt="BeGoodAtAI"
+                width={150}
+                height={27}
+                className="block h-[27px] w-auto"
+              />
+            </span>
+          </a>
         </div>
       </div>
     </footer>
